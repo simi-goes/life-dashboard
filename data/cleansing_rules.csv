@@ -1,0 +1,2 @@
+match_sport,min_duration_min,new_sport,new_group,reason
+Gym Cardio,15,Indoor Ride,indoor_bike,The watch has no indoor-bike profile so indoor rides are logged as Gym Cardio

@@ -7,8 +7,8 @@
 <meta name="description" content="A personal data platform: training, books, music and photography, built as a data-engineering portfolio.">
 <style>
 :root{--bg:#fafaf8;--fg:#1c1e21;--mute:#6b7280;--card:#fff;--line:#e5e5e0;
---swim:#2a7de1;--bike:#e8892b;--run:#2f9e6b;--strength:#7b61c9;--other:#aab2bb}
-@media (prefers-color-scheme:dark){:root{--bg:#121316;--fg:#ecece8;--mute:#9aa0a8;--card:#1a1c20;--line:#2a2d33}}
+--swim:#2a7de1;--bike:#e8892b;--indoor:#f3c28d;--run:#2f9e6b;--strength:#7b61c9;--other:#aab2bb;--land:#ecece6;--hit:#bfe3d0;--dot:#1d7a55}
+@media (prefers-color-scheme:dark){:root{--bg:#121316;--fg:#ecece8;--mute:#9aa0a8;--card:#1a1c20;--line:#2a2d33;--indoor:#a8661f;--land:#23262b;--hit:#245443;--dot:#5fd3a3}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
 main{max-width:980px;margin:0 auto;padding:32px 20px 64px}
 h1{font-size:2rem;margin:0 0 4px}h2{font-size:1.1rem;margin:0 0 4px}
@@ -20,6 +20,8 @@ svg{width:100%;height:auto;display:block}svg text{fill:var(--mute);font-size:11p
 .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.82rem;color:var(--mute);margin:6px 0 0}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
 table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:500}
+.land{fill:var(--land);stroke:var(--bg);stroke-width:.6}.land.hit{fill:var(--hit)}.dot{fill:var(--dot);fill-opacity:.8;stroke:var(--card);stroke-width:1.5}svg text.pl{fill:var(--fg);font-size:12px;paint-order:stroke;stroke:var(--card);stroke-width:3px}
+.chips{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:.9rem}.chips b{font-weight:600}.chips span{color:var(--mute)}
 .soon{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.soon div{border:1px dashed var(--line);border-radius:10px;padding:12px;font-size:.9rem}
 .soon b{display:block}footer{color:var(--mute);font-size:.85rem;margin-top:28px}a{color:inherit}
 </style>
@@ -27,22 +29,17 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{text-align:left
 <body>
 <main>
 <h1>Life dashboard</h1>
-<p class="sub">A personal data platform built to be read like a portfolio: raw data → DuckDB → this page. <span id="asof"></span></p>
+<p class="sub">Training from a COROS watch, modelled in DuckDB and rendered as a static page. Rolling 12 months to <span id="asof"></span>.</p>
 <div class="grid" id="stats"></div>
 
 <section class="card"><h2>Weekly training hours</h2>
-<p class="note" style="margin-top:0">Hours per week by discipline, last 12 months.</p>
+<p class="note" style="margin-top:0">Hours per week by discipline. Indoor rides are logged as gym cardio on my watch, so they are reclassified in the pipeline.</p>
 <div id="weekly"></div><div class="legend" id="legend"></div></section>
 
-<section class="card"><h2>Running volume</h2>
-<p class="note" style="margin-top:0">Weekly km with a 4-week rolling average.</p><div id="runvol"></div></section>
-
-<section class="card"><h2>Aerobic efficiency of outdoor runs</h2>
-<p class="note" style="margin-top:0">Metres covered per minute, per heartbeat, for outdoor runs of 3 km or more (monthly). Higher means more speed for the same heart rate. Descriptive only: it ignores weather, terrain and fatigue.</p>
-<div id="eff"></div></section>
-
-<section class="card"><h2>Races</h2><div id="races"></div></section>
-<section class="card"><h2>Running personal bests</h2><div id="prs"></div></section>
+<section class="card"><h2>Where I've trained</h2>
+<p class="note" style="margin-top:0" id="mapsub"></p>
+<div id="map"></div><div class="chips" id="places"></div>
+<p class="note">Outdoor activities with a GPS fix only. Places are grouped within about 30 km and drawn on a coarse grid; routes and exact locations are never published.</p></section>
 
 <section class="card"><h2>Coming next</h2>
 <div class="soon">
@@ -51,62 +48,77 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{text-align:left
 <div><b>Photography</b>EXIF-driven gallery and map</div>
 <div><b>Ask my data</b>Natural-language questions over the warehouse, with evals</div>
 </div></section>
-<footer>Source on <a href="https://github.com/simi-goes/life-dashboard">GitHub</a>. GPS locations are removed before anything is published.</footer>
+<footer>Source on <a href="https://github.com/simi-goes/life-dashboard">GitHub</a>.</footer>
 </main>
 <script>
-const C={swim:'--swim',bike:'--bike',run:'--run',strength:'--strength',other:'--other'};
-const col=k=>getComputedStyle(document.documentElement).getPropertyValue(C[k]).trim();
+const C={swim:'--swim',bike:'--bike',indoor_bike:'--indoor',run:'--run',strength:'--strength',other:'--other'};
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const col=k=>css(C[k]);
 const NS='http://www.w3.org/2000/svg',W=900,H=240,M={l:36,r:8,t:10,b:24};
 const $=id=>document.getElementById(id);
-const fmtT=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}h ${String(m).padStart(2,'0')}m`:`${m}m`};
-const fmtP=p=>{const m=Math.floor(p),s=Math.round((p-m)*60);return `${m}:${String(s).padStart(2,'0')}`};
 function svg(inner){return `<svg viewBox="0 0 ${W} ${H}" role="img">${inner}</svg>`}
 function axes(max,ticks=4,unit=''){let o='';for(let i=0;i<=ticks;i++){const v=max*i/ticks,y=H-M.b-(H-M.t-M.b)*i/ticks;
 o+=`<line x1="${M.l}" x2="${W-M.r}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".12"/><text x="${M.l-6}" y="${y+4}" text-anchor="end">${+v.toFixed(1)}${unit}</text>`}return o}
-function xlabels(labels,every){return labels.map((l,i)=>i%every?'':`<text x="${M.l+(W-M.l-M.r)*(i+.5)/labels.length}" y="${H-6}" text-anchor="middle">${l}</text>`).join('')}
-function monthLabel(d){return new Date(d).toLocaleString('en-GB',{month:'short',year:'2-digit'})}
+const monthLabel=d=>new Date(d).toLocaleString('en-GB',{month:'short',year:'2-digit'});
 
-fetch('data.json').then(r=>r.json()).then(d=>{
-$('asof').textContent='Data to '+d.as_of+'.';
-const t=Object.fromEntries(d.totals.map(x=>[x.group,x]));
-const tri=d.totals.reduce((a,x)=>a+x.sessions,0);
+// Natural Earth projection (Savric 2011 polynomial), radians in, unit-less out.
+function ne(lon,lat){const l=lon*Math.PI/180,p=lat*Math.PI/180,p2=p*p,p4=p2*p2;
+return [l*(.8707-.131979*p2+p4*(-.013791+p4*(.003971*p2-.001529*p4))),
+ p*(1.007226+p2*(.015085+p4*(-.044475+.028874*p2-.005916*p4)))]}
+
+function drawMap(d,world){
+ const MW=900,MH=440,pts=d.places.map(p=>({...p,xy:ne(p.lon,p.lat)}));
+ const xs=pts.map(p=>p.xy[0]),ys=pts.map(p=>p.xy[1]);
+ let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ const padX=Math.max((x1-x0)*.12,.12),padY=Math.max((y1-y0)*.12,.12);
+ x0-=padX;x1+=padX;y0-=padY;y1+=padY;
+ // expand to the canvas aspect ratio, centred
+ const ar=MW/MH;let w=x1-x0,h=y1-y0;
+ if(w/h<ar){const nw=h*ar;x0-=(nw-w)/2;w=nw}else{const nh=w/ar;y0-=(nh-h)/2;h=nh}
+ const sc=MW/w,X=x=>((x-x0)*sc).toFixed(1),Y=y=>((y1-y)*sc).toFixed(1);
+ const hit=new Set(d.country_ids);let land='';
+ for(const f of world.features){
+  const polys=f.type==='Polygon'?[f.coordinates]:f.coordinates;let path='',any=false;
+  for(const poly of polys)for(const ring of poly){
+   let seg='';let inside=false;
+   ring.forEach(([lo,la],i)=>{const [px,py]=ne(lo,la);
+    if(px>x0-.3&&px<x1+.3&&py>y0-.3&&py<y1+.3)inside=true;
+    seg+=(i?'L':'M')+X(px)+' '+Y(py)});
+   if(inside){path+=seg+'Z';any=true}}
+  if(any)land+=`<path class="land${hit.has(f.id)?' hit':''}" d="${path}"><title>${f.name}</title></path>`}
+ // dots, largest first so small ones stay visible on top
+ const placed=[];let dots='',labels='';
+ pts.sort((a,b)=>b.sessions-a.sessions);
+ for(const p of pts){const cx=+X(p.xy[0]),cy=+Y(p.xy[1]),r=4+Math.sqrt(p.sessions)*1.1;
+  dots+=`<circle class="dot" cx="${cx}" cy="${cy}" r="${r.toFixed(1)}"><title>${p.place}, ${p.country}: ${p.sessions} sessions, ${p.hours} h</title></circle>`;
+  const tw=p.place.length*6.4+4,box={x:cx+r+3,y:cy-7,w:tw,h:14};
+  const clash=placed.some(b=>box.x<b.x+b.w&&box.x+box.w>b.x&&box.y<b.y+b.h&&box.y+box.h>b.y)
+   ||box.x+box.w>MW;
+  if(!clash){placed.push(box);labels+=`<text class="pl" x="${box.x}" y="${cy+4}">${p.place}</text>`}}
+ $('map').innerHTML=`<svg viewBox="0 0 ${MW} ${MH}" role="img" aria-label="Map of places trained"><rect width="${MW}" height="${MH}" fill="none"/>${land}${dots}${labels}</svg>`;
+ // list grouped by country
+ const by={};d.places.forEach(p=>(by[p.country]??=[]).push(p));
+ $('places').innerHTML=Object.entries(by).sort((a,b)=>b[1].reduce((s,p)=>s+p.sessions,0)-a[1].reduce((s,p)=>s+p.sessions,0))
+  .map(([c,ps])=>`<div><b>${c}</b> <span>${ps.sort((a,b)=>b.sessions-a.sessions).map(p=>p.place).join(', ')}</span></div>`).join('');
+ $('mapsub').textContent=`${d.places.length} places in ${d.countries.length} countries, last 12 months.`;
+}
+
+Promise.all([fetch('data.json').then(r=>r.json()),fetch('world.json').then(r=>r.json())]).then(([d,world])=>{
+$('asof').textContent=d.as_of;
 const stat=(v,l)=>`<div class="card"><div class="big">${v}</div><div class="lbl">${l}</div></div>`;
-$('stats').innerHTML=[
- stat(tri,'activities, 12 months'),
- stat(Math.round(d.totals.reduce((a,x)=>a+x.hours,0)),'hours trained'),
- stat(Math.round(t.run.km).toLocaleString()+' km','run'),
- stat(Math.round(t.bike.km).toLocaleString()+' km','bike'),
- stat(Math.round(t.swim.km)+' km','swim'),
- stat(d.races.length,'triathlons')].join('');
+const s=d.sessions_per_week;
+$('stats').innerHTML=[stat(d.hours_trained.toLocaleString(),'hours trained'),
+ stat(s.run,'runs per week'),stat(s.bike,'rides per week'),stat(s.swim,'swims per week')].join('');
 
-// weekly stacked hours (drop first/last partial weeks from the picture's max only)
-const ks=['swim','bike','run','strength','other'],w=d.weekly,n=w.length;
+const ks=['swim','bike','indoor_bike','run','strength','other'],w=d.weekly,n=w.length;
 const maxH=Math.ceil(Math.max(...w.map(x=>ks.reduce((a,k)=>a+x[k],0)))/2)*2;
 const bw=(W-M.l-M.r)/n,ph=H-M.t-M.b;let bars='';
 w.forEach((x,i)=>{let y=H-M.b;ks.forEach(k=>{const h=x[k]/maxH*ph;if(h>0){y-=h;
-bars+=`<rect x="${M.l+i*bw+1}" y="${y}" width="${bw-2}" height="${h}" fill="${col(k)}"><title>${x.week} ${k}: ${x[k].toFixed(1)} h</title></rect>`}})});
-const mi=w.map((x,i)=>x.week.slice(8,10)<='07'?i:-1).filter(i=>i>=0);
-let ml='';mi.forEach(i=>{ml+=`<text x="${M.l+(i+.5)*bw}" y="${H-6}" text-anchor="middle">${monthLabel(w[i].week)}</text>`});
+bars+=`<rect x="${M.l+i*bw+1}" y="${y}" width="${bw-2}" height="${h}" fill="${col(k)}"><title>${x.week} ${k.replace('_',' ')}: ${x[k].toFixed(1)} h</title></rect>`}})});
+let ml='';w.forEach((x,i)=>{if(x.week.slice(8,10)<='07')ml+=`<text x="${M.l+(i+.5)*bw}" y="${H-6}" text-anchor="middle">${monthLabel(x.week)}</text>`});
 $('weekly').innerHTML=svg(axes(maxH,4,'h')+bars+ml);
-$('legend').innerHTML=ks.map(k=>`<span><i style="background:${col(k)}"></i>${k}</span>`).join('');
-
-// run volume
-const maxK=Math.ceil(Math.max(...w.map(x=>x.run_km))/10)*10;let rb='',pts='';
-w.forEach((x,i)=>{const h=x.run_km/maxK*ph;rb+=`<rect x="${M.l+i*bw+1}" y="${H-M.b-h}" width="${bw-2}" height="${h}" fill="${col('run')}" opacity=".35"><title>${x.week}: ${x.run_km} km</title></rect>`;
-pts+=`${M.l+(i+.5)*bw},${H-M.b-x.run_km_4wk/maxK*ph} `});
-$('runvol').innerHTML=svg(axes(maxK,4,'')+rb+`<polyline points="${pts}" fill="none" stroke="${col('run')}" stroke-width="2.5"/>`+ml);
-
-// efficiency
-const rm=d.run_monthly,ev=rm.map(x=>x.efficiency),lo=Math.min(...ev)*.95,hi=Math.max(...ev)*1.03;
-const px=i=>M.l+(W-M.l-M.r)*(i+.5)/rm.length,py=v=>H-M.b-(v-lo)/(hi-lo)*ph;
-let ep='',dots='',ea='';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=py(v);ea+=`<line x1="${M.l}" x2="${W-M.r}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".12"/><text x="${M.l-6}" y="${y+4}" text-anchor="end">${v.toFixed(2)}</text>`}
-rm.forEach((x,i)=>{ep+=`${px(i)},${py(x.efficiency)} `;dots+=`<circle cx="${px(i)}" cy="${py(x.efficiency)}" r="4" fill="${col('run')}"><title>${x.month}: ${x.runs} runs, ${fmtP(x.pace_min_km)}/km at ${x.avg_hr} bpm</title></circle>`});
-$('eff').innerHTML=svg(ea+`<polyline points="${ep}" fill="none" stroke="${col('run')}" stroke-width="2"/>`+dots+xlabels(rm.map(x=>monthLabel(x.month+'-01')),1));
-
-$('races').innerHTML='<table><tr><th>Date</th><th>Race</th><th>Time</th><th>Distance</th><th>Avg HR</th></tr>'+
- d.races.map(r=>`<tr><td>${r.date}</td><td>${r.name}</td><td>${fmtT(r.duration_s)}</td><td>${r.distance_km} km</td><td>${r.avg_hr} bpm</td></tr>`).join('')+'</table><p class="note">Distances are the totals recorded across swim, bike and run.</p>';
-$('prs').innerHTML='<table><tr><th>Distance</th><th>Time</th><th>Set</th></tr>'+
- d.personal_records.run.map(r=>`<tr><td>${r.label}</td><td>${r.time}</td><td>${r.date}</td></tr>`).join('')+'</table>';
+$('legend').innerHTML=ks.map(k=>`<span><i style="background:${col(k)}"></i>${k.replace('_',' ')}</span>`).join('');
+drawMap(d,world);
 });
 </script>
 </body>

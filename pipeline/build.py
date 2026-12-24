@@ -7,94 +7,131 @@ from pathlib import Path
 
 import duckdb
 
-GROUPS = ["swim", "bike", "run", "strength", "other"]
+GROUPS = ["swim", "bike", "indoor_bike", "run", "strength", "other"]
+WINDOW_DAYS = 365  # rolling window ending on the latest activity
 
-SETUP = """
-CREATE OR REPLACE TABLE activities AS
-SELECT
-    CAST(date AS DATE)                                  AS day,
-    sport,
-    CASE WHEN sport_group IN ('swim','bike','run','triathlon') THEN sport_group
-         WHEN sport_group IN ('strength','gym') THEN 'strength'
-         ELSE 'other' END                                 AS grp,
-    name,
-    duration_s,
-    distance_km,
-    avg_hr
-FROM read_csv_auto(?, header = true)
+SETUP_PLACES = """
+CREATE OR REPLACE TABLE places AS
+SELECT place, country_code, country, lpad(CAST(country_id AS VARCHAR), 3, '0') AS country_id,
+       lat, lon
+FROM read_csv(?, header = true, types = {'country_id': 'VARCHAR'})
 """
 
+SETUP_RULES = """
+CREATE OR REPLACE TABLE rules AS
+SELECT * FROM read_csv(?, header = true, types = {
+    'match_sport': 'VARCHAR', 'min_duration_min': 'INTEGER', 'new_sport': 'VARCHAR',
+    'new_group': 'VARCHAR', 'reason': 'VARCHAR'})
+"""
 
-def build(csv_path: str, records_path: str) -> dict:
+SETUP_OVERRIDES = """
+CREATE OR REPLACE TABLE overrides AS
+SELECT * FROM read_csv(?, header = true, types = {
+    'date': 'DATE', 'sport': 'VARCHAR', 'duration_s': 'INTEGER', 'new_sport': 'VARCHAR',
+    'new_group': 'VARCHAR', 'reason': 'VARCHAR'})
+"""
+
+# Staging: activities exactly as recorded, with a coarse discipline group.
+SETUP_ACTIVITIES = """
+CREATE OR REPLACE TABLE recorded AS
+SELECT
+    CAST(date AS DATE) AS day,
+    sport,
+    CASE WHEN sport_group IN ('swim','bike','run','triathlon') THEN sport_group
+         WHEN sport_group = 'strength' THEN 'strength'
+         ELSE 'other' END AS grp,
+    coalesce(place, '') AS place,
+    duration_s,
+    distance_km
+FROM read_csv_auto(?, header = true, types = {'place': 'VARCHAR'})
+"""
+
+# Cleansing: a per-activity override wins over a rule; otherwise as recorded.
+CLEANSE = """
+CREATE OR REPLACE TABLE all_activities AS
+SELECT a.day,
+       coalesce(o.new_sport, r.new_sport, a.sport) AS sport,
+       coalesce(o.new_group, r.new_group, a.grp)   AS grp,
+       a.place, a.duration_s, a.distance_km,
+       (o.new_group IS NOT NULL OR r.new_group IS NOT NULL) AS cleansed
+FROM recorded a
+LEFT JOIN overrides o ON a.day = o.date AND a.sport = o.sport AND a.duration_s = o.duration_s
+LEFT JOIN rules r ON a.sport = r.match_sport AND a.duration_s >= r.min_duration_min * 60
+"""
+
+WINDOW = """
+CREATE OR REPLACE TABLE activities AS
+SELECT * FROM all_activities
+WHERE day > (SELECT max(day) FROM all_activities) - INTERVAL (%d) DAY
+""" % WINDOW_DAYS
+
+
+def build(activities_csv: str, places_csv: str, rules_csv: str, overrides_csv: str) -> dict:
     con = duckdb.connect()
-    con.execute(SETUP, [csv_path])
+    con.execute(SETUP_PLACES, [places_csv])
+    con.execute(SETUP_RULES, [rules_csv])
+    con.execute(SETUP_OVERRIDES, [overrides_csv])
+    con.execute(SETUP_ACTIVITIES, [activities_csv])
+    con.execute(CLEANSE)
+    con.execute(WINDOW)
 
-    last_day = con.execute("SELECT max(day) FROM activities").fetchone()[0]
+    as_of = con.execute("SELECT max(day) FROM activities").fetchone()[0]
+    weeks_in_window = WINDOW_DAYS / 7
 
-    totals = con.execute("""
-        SELECT grp, count(*) AS sessions,
-               round(sum(duration_s) / 3600.0, 1) AS hours,
-               round(coalesce(sum(distance_km), 0), 0) AS km
-        FROM activities GROUP BY grp ORDER BY hours DESC
-    """).fetchall()
+    total_hours = con.execute(
+        "SELECT round(sum(duration_s) / 3600.0, 0) FROM activities").fetchone()[0]
+
+    # Average sessions per week. Indoor rides count as rides.
+    counts = dict(con.execute("""
+        SELECT CASE WHEN grp = 'indoor_bike' THEN 'bike' ELSE grp END AS g, count(*)
+        FROM activities WHERE grp IN ('swim','bike','indoor_bike','run') GROUP BY 1
+    """).fetchall())
+    per_week = {g: round(n / weeks_in_window, 1) for g, n in counts.items()}
+    cleansed = con.execute(
+        "SELECT count(*) FROM activities WHERE cleansed").fetchone()[0]
 
     weekly_rows = con.execute("""
         SELECT CAST(date_trunc('week', day) AS DATE) AS wk, grp,
-               sum(duration_s) / 3600.0 AS hours,
-               coalesce(sum(distance_km), 0) AS km
+               sum(duration_s) / 3600.0 AS hours
         FROM activities WHERE grp <> 'triathlon'
         GROUP BY 1, 2 ORDER BY 1
     """).fetchall()
     weeks: dict[str, dict] = {}
-    for wk, grp, hours, km in weekly_rows:
-        w = weeks.setdefault(str(wk), {"week": str(wk), **{g: 0.0 for g in GROUPS},
-                                       "run_km": 0.0, "bike_km": 0.0, "swim_km": 0.0})
+    for wk, grp, hours in weekly_rows:
+        w = weeks.setdefault(str(wk), {"week": str(wk), **{g: 0.0 for g in GROUPS}})
         w[grp] = round(w[grp] + hours, 2)
-        if grp in ("run", "bike", "swim"):
-            w[f"{grp}_km"] = round(km, 1)
-    weekly = list(weeks.values())
-    # 4-week rolling mean of run volume (min_periods = 1)
-    for i, w in enumerate(weekly):
-        window = [x["run_km"] for x in weekly[max(0, i - 3): i + 1]]
-        w["run_km_4wk"] = round(sum(window) / len(window), 1)
 
-    run_monthly = con.execute("""
-        SELECT strftime(day, '%Y-%m') AS month, count(*) AS runs,
-               round(sum(duration_s) / 60.0 / sum(distance_km), 2) AS pace_min_km,
-               round(avg(avg_hr), 0) AS avg_hr,
-               round(sum(distance_km), 1) AS km
-        FROM activities
-        WHERE sport = 'Outdoor Run' AND distance_km >= 3 AND avg_hr IS NOT NULL
-        GROUP BY 1 ORDER BY 1
-    """).fetchall()
-    run_monthly = [
-        {"month": m, "runs": n, "pace_min_km": p, "avg_hr": hr, "km": km,
-         # metres per minute per heartbeat: higher = more aerobically efficient
-         "efficiency": round(1000 / p / hr, 3)}
-        for m, n, p, hr, km in run_monthly
+    places = [
+        dict(zip(["place", "country", "country_id", "lat", "lon", "sessions", "hours"], r))
+        for r in con.execute("""
+            SELECT p.place, p.country, p.country_id, p.lat, p.lon,
+                   count(*) AS sessions, round(sum(a.duration_s) / 3600.0, 1) AS hours
+            FROM activities a JOIN places p ON a.place = p.place
+            GROUP BY ALL ORDER BY sessions DESC
+        """).fetchall()
     ]
-
-    races = [dict(zip(["date", "name", "duration_s", "distance_km", "avg_hr"], r))
-             for r in con.execute("""
-        SELECT CAST(day AS VARCHAR), name, duration_s, distance_km, avg_hr
-        FROM activities WHERE grp = 'triathlon' ORDER BY day
-    """).fetchall()]
+    countries = sorted({p["country"] for p in places})
 
     return {
-        "as_of": str(last_day),
-        "totals": [dict(zip(["group", "sessions", "hours", "km"], t)) for t in totals],
-        "weekly": weekly,
-        "run_monthly": run_monthly,
-        "races": races,
-        "personal_records": json.loads(Path(records_path).read_text()),
+        "as_of": str(as_of),
+        "window_days": WINDOW_DAYS,
+        "hours_trained": int(total_hours),
+        "cleansed_sessions": cleansed,
+        "sessions_per_week": {g: per_week.get(g, 0.0) for g in ("run", "bike", "swim")},
+        "weekly": list(weeks.values()),
+        "places": places,
+        "countries": countries,
+        "country_ids": sorted({p["country_id"] for p in places}),
     }
 
 
-def main(csv_path: str, records_path: str, out_path: str) -> None:
-    data = build(csv_path, records_path)
+def main(activities_csv: str, places_csv: str, rules_csv: str, overrides_csv: str,
+         out_path: str) -> None:
+    data = build(activities_csv, places_csv, rules_csv, overrides_csv)
     Path(out_path).write_text(json.dumps(data, indent=1))
-    print(f"wrote {out_path}: {len(data['weekly'])} weeks, {len(data['races'])} races")
+    print(f"wrote {out_path}: {len(data['weekly'])} weeks, {len(data['places'])} places "
+          f"in {len(data['countries'])} countries, {data['cleansed_sessions']} sessions reclassified")
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    main(*sys.argv[1:6])
