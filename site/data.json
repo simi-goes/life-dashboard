@@ -1,0 +1,833 @@
+{
+ "as_of": "2026-12-19",
+ "totals": [
+  {
+   "group": "bike",
+   "sessions": 91,
+   "hours": 128.1,
+   "km": 2486.0
+  },
+  {
+   "group": "strength",
+   "sessions": 123,
+   "hours": 96.6,
+   "km": 0.0
+  },
+  {
+   "group": "run",
+   "sessions": 100,
+   "hours": 87.9,
+   "km": 848.0
+  },
+  {
+   "group": "swim",
+   "sessions": 121,
+   "hours": 87.4,
+   "km": 210.0
+  },
+  {
+   "group": "other",
+   "sessions": 39,
+   "hours": 44.3,
+   "km": 64.0
+  },
+  {
+   "group": "triathlon",
+   "sessions": 4,
+   "hours": 13.9,
+   "km": 234.0
+  }
+ ],
+ "weekly": [
+  {
+   "week": "2025-12-15",
+   "swim": 0.65,
+   "bike": 2.48,
+   "run": 0.0,
+   "strength": 0.0,
+   "other": 0.0,
+   "run_km": 0.0,
+   "bike_km": 51.3,
+   "swim_km": 1.8,
+   "run_km_4wk": 0.0
+  },
+  {
+   "week": "2025-12-22",
+   "swim": 2.31,
+   "bike": 0.0,
+   "run": 3.07,
+   "strength": 1.0,
+   "other": 1.65,
+   "run_km": 29.1,
+   "bike_km": 0.0,
+   "swim_km": 6.0,
+   "run_km_4wk": 14.6
+  },
+  {
+   "week": "2025-12-29",
+   "swim": 0.81,
+   "bike": 0.0,
+   "run": 2.23,
+   "strength": 0.0,
+   "other": 0.0,
+   "run_km": 22.1,
+   "bike_km": 0.0,
+   "swim_km": 2.0,
+   "run_km_4wk": 17.1
+  },
+  {
+   "week": "2026-01-05",
+   "swim": 1.03,
+   "bike": 0.0,
+   "run": 2.15,
+   "strength": 3.05,
+   "other": 0.0,
+   "run_km": 21.3,
+   "bike_km": 0.0,
+   "swim_km": 2.8,
+   "run_km_4wk": 18.1
+  },
+  {
+   "week": "2026-01-12",
+   "swim": 0.81,
+   "bike": 0.0,
+   "run": 1.98,
+   "strength": 2.92,
+   "other": 0.0,
+   "run_km": 20.2,
+   "bike_km": 0.0,
+   "swim_km": 2.0,
+   "run_km_4wk": 23.2
+  },
+  {
+   "week": "2026-01-19",
+   "swim": 0.7,
+   "bike": 0.0,
+   "run": 1.85,
+   "strength": 2.45,
+   "other": 0.0,
+   "run_km": 18.7,
+   "bike_km": 0.0,
+   "swim_km": 1.8,
+   "run_km_4wk": 20.6
+  },
+  {
+   "week": "2026-01-26",
+   "swim": 2.38,
+   "bike": 1.24,
+   "run": 2.26,
+   "strength": 2.01,
+   "other": 0.0,
+   "run_km": 21.8,
+   "bike_km": 23.2,
+   "swim_km": 6.0,
+   "run_km_4wk": 20.5
+  },
+  {
+   "week": "2026-02-02",
+   "swim": 2.32,
+   "bike": 1.74,
+   "run": 2.46,
+   "strength": 1.36,
+   "other": 0.71,
+   "run_km": 25.0,
+   "bike_km": 34.1,
+   "swim_km": 6.0,
+   "run_km_4wk": 21.4
+  },
+  {
+   "week": "2026-02-09",
+   "swim": 2.26,
+   "bike": 3.01,
+   "run": 2.02,
+   "strength": 1.4,
+   "other": 0.0,
+   "run_km": 20.2,
+   "bike_km": 56.7,
+   "swim_km": 6.0,
+   "run_km_4wk": 21.4
+  },
+  {
+   "week": "2026-02-16",
+   "swim": 0.72,
+   "bike": 7.49,
+   "run": 0.79,
+   "strength": 0.59,
+   "other": 0.0,
+   "run_km": 8.2,
+   "bike_km": 142.1,
+   "swim_km": 2.0,
+   "run_km_4wk": 18.8
+  },
+  {
+   "week": "2026-02-23",
+   "swim": 1.05,
+   "bike": 3.26,
+   "run": 2.95,
+   "strength": 0.75,
+   "other": 0.0,
+   "run_km": 27.2,
+   "bike_km": 66.0,
+   "swim_km": 2.6,
+   "run_km_4wk": 20.1
+  },
+  {
+   "week": "2026-03-02",
+   "swim": 1.38,
+   "bike": 2.82,
+   "run": 1.17,
+   "strength": 1.52,
+   "other": 0.0,
+   "run_km": 11.8,
+   "bike_km": 57.7,
+   "swim_km": 3.5,
+   "run_km_4wk": 16.9
+  },
+  {
+   "week": "2026-03-09",
+   "swim": 0.0,
+   "bike": 1.69,
+   "run": 2.06,
+   "strength": 1.76,
+   "other": 0.0,
+   "run_km": 21.1,
+   "bike_km": 28.7,
+   "swim_km": 0.0,
+   "run_km_4wk": 17.1
+  },
+  {
+   "week": "2026-03-16",
+   "swim": 0.72,
+   "bike": 0.0,
+   "run": 1.59,
+   "strength": 1.67,
+   "other": 2.16,
+   "run_km": 15.3,
+   "bike_km": 0.0,
+   "swim_km": 2.0,
+   "run_km_4wk": 18.9
+  },
+  {
+   "week": "2026-03-23",
+   "swim": 1.53,
+   "bike": 1.35,
+   "run": 2.34,
+   "strength": 1.69,
+   "other": 0.0,
+   "run_km": 23.6,
+   "bike_km": 26.3,
+   "swim_km": 4.0,
+   "run_km_4wk": 18.0
+  },
+  {
+   "week": "2026-03-30",
+   "swim": 2.41,
+   "bike": 1.04,
+   "run": 1.85,
+   "strength": 1.75,
+   "other": 0.0,
+   "run_km": 19.4,
+   "bike_km": 20.8,
+   "swim_km": 6.2,
+   "run_km_4wk": 19.9
+  },
+  {
+   "week": "2026-04-06",
+   "swim": 1.63,
+   "bike": 1.05,
+   "run": 2.08,
+   "strength": 1.84,
+   "other": 0.0,
+   "run_km": 20.8,
+   "bike_km": 20.7,
+   "swim_km": 2.0,
+   "run_km_4wk": 19.8
+  },
+  {
+   "week": "2026-04-13",
+   "swim": 1.47,
+   "bike": 3.2,
+   "run": 1.73,
+   "strength": 0.92,
+   "other": 0.0,
+   "run_km": 17.0,
+   "bike_km": 69.7,
+   "swim_km": 4.0,
+   "run_km_4wk": 20.2
+  },
+  {
+   "week": "2026-04-20",
+   "swim": 2.33,
+   "bike": 2.76,
+   "run": 0.8,
+   "strength": 2.0,
+   "other": 0.78,
+   "run_km": 8.0,
+   "bike_km": 63.5,
+   "swim_km": 4.2,
+   "run_km_4wk": 16.3
+  },
+  {
+   "week": "2026-04-27",
+   "swim": 2.38,
+   "bike": 0.0,
+   "run": 0.0,
+   "strength": 2.34,
+   "other": 1.8,
+   "run_km": 0.0,
+   "bike_km": 0.0,
+   "swim_km": 6.4,
+   "run_km_4wk": 11.4
+  },
+  {
+   "week": "2026-05-04",
+   "swim": 2.12,
+   "bike": 2.72,
+   "run": 0.0,
+   "strength": 2.49,
+   "other": 0.0,
+   "run_km": 0.0,
+   "bike_km": 39.9,
+   "swim_km": 4.8,
+   "run_km_4wk": 6.2
+  },
+  {
+   "week": "2026-05-11",
+   "swim": 2.05,
+   "bike": 5.38,
+   "run": 0.0,
+   "strength": 3.09,
+   "other": 0.0,
+   "run_km": 0.0,
+   "bike_km": 107.7,
+   "swim_km": 3.5,
+   "run_km_4wk": 2.0
+  },
+  {
+   "week": "2026-05-18",
+   "swim": 1.47,
+   "bike": 9.41,
+   "run": 0.0,
+   "strength": 3.23,
+   "other": 0.0,
+   "run_km": 0.0,
+   "bike_km": 155.4,
+   "swim_km": 4.0,
+   "run_km_4wk": 0.0
+  },
+  {
+   "week": "2026-05-25",
+   "swim": 2.15,
+   "bike": 5.38,
+   "run": 0.0,
+   "strength": 2.7,
+   "other": 0.0,
+   "run_km": 0.0,
+   "bike_km": 109.7,
+   "swim_km": 5.7,
+   "run_km_4wk": 0.0
+  },
+  {
+   "week": "2026-06-01",
+   "swim": 0.66,
+   "bike": 0.8,
+   "run": 0.89,
+   "strength": 1.39,
+   "other": 0.0,
+   "run_km": 8.2,
+   "bike_km": 14.4,
+   "swim_km": 0.0,
+   "run_km_4wk": 2.0
+  },
+  {
+   "week": "2026-06-08",
+   "swim": 1.33,
+   "bike": 6.02,
+   "run": 1.47,
+   "strength": 2.38,
+   "other": 0.0,
+   "run_km": 14.3,
+   "bike_km": 106.2,
+   "swim_km": 2.4,
+   "run_km_4wk": 5.6
+  },
+  {
+   "week": "2026-06-15",
+   "swim": 2.38,
+   "bike": 4.2,
+   "run": 0.85,
+   "strength": 3.63,
+   "other": 1.93,
+   "run_km": 7.0,
+   "bike_km": 92.7,
+   "swim_km": 6.0,
+   "run_km_4wk": 7.4
+  },
+  {
+   "week": "2026-06-22",
+   "swim": 2.19,
+   "bike": 4.3,
+   "run": 0.0,
+   "strength": 3.39,
+   "other": 0.99,
+   "run_km": 0.0,
+   "bike_km": 94.1,
+   "swim_km": 4.1,
+   "run_km_4wk": 7.4
+  },
+  {
+   "week": "2026-06-29",
+   "swim": 2.31,
+   "bike": 2.74,
+   "run": 0.93,
+   "strength": 2.01,
+   "other": 2.0,
+   "run_km": 8.2,
+   "bike_km": 49.7,
+   "swim_km": 5.9,
+   "run_km_4wk": 7.4
+  },
+  {
+   "week": "2026-07-06",
+   "swim": 2.32,
+   "bike": 3.85,
+   "run": 2.37,
+   "strength": 2.51,
+   "other": 1.02,
+   "run_km": 21.1,
+   "bike_km": 82.8,
+   "swim_km": 5.7,
+   "run_km_4wk": 9.1
+  },
+  {
+   "week": "2026-07-13",
+   "swim": 0.62,
+   "bike": 3.88,
+   "run": 1.94,
+   "strength": 1.11,
+   "other": 2.29,
+   "run_km": 15.1,
+   "bike_km": 87.7,
+   "swim_km": 0.0,
+   "run_km_4wk": 11.1
+  },
+  {
+   "week": "2026-07-20",
+   "swim": 0.93,
+   "bike": 2.83,
+   "run": 2.28,
+   "strength": 2.18,
+   "other": 1.97,
+   "run_km": 20.2,
+   "bike_km": 71.3,
+   "swim_km": 3.3,
+   "run_km_4wk": 16.1
+  },
+  {
+   "week": "2026-07-27",
+   "swim": 2.96,
+   "bike": 2.24,
+   "run": 1.65,
+   "strength": 1.52,
+   "other": 2.0,
+   "run_km": 15.7,
+   "bike_km": 37.0,
+   "swim_km": 5.3,
+   "run_km_4wk": 18.0
+  },
+  {
+   "week": "2026-08-03",
+   "swim": 2.72,
+   "bike": 3.71,
+   "run": 2.64,
+   "strength": 2.36,
+   "other": 1.98,
+   "run_km": 24.2,
+   "bike_km": 67.0,
+   "swim_km": 7.1,
+   "run_km_4wk": 18.8
+  },
+  {
+   "week": "2026-08-10",
+   "swim": 2.07,
+   "bike": 4.27,
+   "run": 2.66,
+   "strength": 2.61,
+   "other": 2.96,
+   "run_km": 24.5,
+   "bike_km": 69.4,
+   "swim_km": 5.2,
+   "run_km_4wk": 21.1
+  },
+  {
+   "week": "2026-08-17",
+   "swim": 2.43,
+   "bike": 1.86,
+   "run": 1.0,
+   "strength": 1.95,
+   "other": 1.04,
+   "run_km": 10.1,
+   "bike_km": 27.3,
+   "swim_km": 6.0,
+   "run_km_4wk": 18.6
+  },
+  {
+   "week": "2026-08-24",
+   "swim": 1.47,
+   "bike": 0.0,
+   "run": 1.0,
+   "strength": 0.59,
+   "other": 0.74,
+   "run_km": 9.6,
+   "bike_km": 0.0,
+   "swim_km": 4.0,
+   "run_km_4wk": 17.1
+  },
+  {
+   "week": "2026-08-31",
+   "swim": 0.57,
+   "bike": 4.38,
+   "run": 0.47,
+   "strength": 0.0,
+   "other": 3.37,
+   "run_km": 5.0,
+   "bike_km": 83.6,
+   "swim_km": 1.1,
+   "run_km_4wk": 12.3
+  },
+  {
+   "week": "2026-09-07",
+   "swim": 2.98,
+   "bike": 5.67,
+   "run": 1.65,
+   "strength": 0.0,
+   "other": 1.04,
+   "run_km": 15.6,
+   "bike_km": 102.3,
+   "swim_km": 5.0,
+   "run_km_4wk": 10.1
+  },
+  {
+   "week": "2026-09-14",
+   "swim": 1.98,
+   "bike": 0.0,
+   "run": 2.1,
+   "strength": 2.01,
+   "other": 0.0,
+   "run_km": 20.8,
+   "bike_km": 0.0,
+   "swim_km": 5.3,
+   "run_km_4wk": 12.8
+  },
+  {
+   "week": "2026-09-21",
+   "swim": 2.59,
+   "bike": 1.96,
+   "run": 1.89,
+   "strength": 1.42,
+   "other": 2.02,
+   "run_km": 18.8,
+   "bike_km": 38.5,
+   "swim_km": 6.2,
+   "run_km_4wk": 15.1
+  },
+  {
+   "week": "2026-09-28",
+   "swim": 2.4,
+   "bike": 9.5,
+   "run": 2.4,
+   "strength": 1.0,
+   "other": 1.0,
+   "run_km": 23.1,
+   "bike_km": 190.0,
+   "swim_km": 5.7,
+   "run_km_4wk": 19.6
+  },
+  {
+   "week": "2026-10-05",
+   "swim": 1.4,
+   "bike": 2.36,
+   "run": 2.3,
+   "strength": 0.35,
+   "other": 0.0,
+   "run_km": 22.7,
+   "bike_km": 46.4,
+   "swim_km": 3.8,
+   "run_km_4wk": 21.4
+  },
+  {
+   "week": "2026-10-12",
+   "swim": 0.0,
+   "bike": 0.0,
+   "run": 2.71,
+   "strength": 1.43,
+   "other": 0.0,
+   "run_km": 26.7,
+   "bike_km": 0.0,
+   "swim_km": 0.0,
+   "run_km_4wk": 22.8
+  },
+  {
+   "week": "2026-10-19",
+   "swim": 1.38,
+   "bike": 1.73,
+   "run": 2.09,
+   "strength": 2.01,
+   "other": 1.0,
+   "run_km": 20.5,
+   "bike_km": 33.5,
+   "swim_km": 3.6,
+   "run_km_4wk": 23.2
+  },
+  {
+   "week": "2026-10-26",
+   "swim": 1.99,
+   "bike": 2.13,
+   "run": 2.9,
+   "strength": 1.76,
+   "other": 1.01,
+   "run_km": 28.7,
+   "bike_km": 47.3,
+   "swim_km": 5.2,
+   "run_km_4wk": 24.6
+  },
+  {
+   "week": "2026-11-02",
+   "swim": 1.49,
+   "bike": 0.0,
+   "run": 1.89,
+   "strength": 2.34,
+   "other": 2.17,
+   "run_km": 18.2,
+   "bike_km": 0.0,
+   "swim_km": 3.8,
+   "run_km_4wk": 23.5
+  },
+  {
+   "week": "2026-11-09",
+   "swim": 1.34,
+   "bike": 0.0,
+   "run": 1.82,
+   "strength": 1.77,
+   "other": 3.54,
+   "run_km": 16.2,
+   "bike_km": 0.0,
+   "swim_km": 3.6,
+   "run_km_4wk": 20.9
+  },
+  {
+   "week": "2026-11-16",
+   "swim": 2.32,
+   "bike": 1.85,
+   "run": 2.54,
+   "strength": 1.66,
+   "other": 0.99,
+   "run_km": 24.9,
+   "bike_km": 39.0,
+   "swim_km": 6.4,
+   "run_km_4wk": 22.0
+  },
+  {
+   "week": "2026-11-23",
+   "swim": 0.68,
+   "bike": 0.0,
+   "run": 2.49,
+   "strength": 1.67,
+   "other": 1.13,
+   "run_km": 22.7,
+   "bike_km": 0.0,
+   "swim_km": 1.9,
+   "run_km_4wk": 20.5
+  },
+  {
+   "week": "2026-11-30",
+   "swim": 2.18,
+   "bike": 0.0,
+   "run": 1.49,
+   "strength": 3.0,
+   "other": 1.0,
+   "run_km": 14.2,
+   "bike_km": 0.0,
+   "swim_km": 5.8,
+   "run_km_4wk": 19.5
+  },
+  {
+   "week": "2026-12-07",
+   "swim": 2.27,
+   "bike": 1.8,
+   "run": 2.3,
+   "strength": 2.63,
+   "other": 0.0,
+   "run_km": 23.4,
+   "bike_km": 32.0,
+   "swim_km": 6.2,
+   "run_km_4wk": 21.3
+  },
+  {
+   "week": "2026-12-14",
+   "swim": 0.73,
+   "bike": 0.0,
+   "run": 1.82,
+   "strength": 3.45,
+   "other": 0.0,
+   "run_km": 17.6,
+   "bike_km": 0.0,
+   "swim_km": 2.0,
+   "run_km_4wk": 19.5
+  }
+ ],
+ "run_monthly": [
+  {
+   "month": "2025-12",
+   "runs": 4,
+   "pace_min_km": 6.21,
+   "avg_hr": 146.0,
+   "km": 41.9,
+   "efficiency": 1.103
+  },
+  {
+   "month": "2026-01",
+   "runs": 11,
+   "pace_min_km": 6.03,
+   "avg_hr": 150.0,
+   "km": 82.0,
+   "efficiency": 1.106
+  },
+  {
+   "month": "2026-02",
+   "runs": 9,
+   "pace_min_km": 5.98,
+   "avg_hr": 145.0,
+   "km": 75.8,
+   "efficiency": 1.153
+  },
+  {
+   "month": "2026-03",
+   "runs": 8,
+   "pace_min_km": 6.16,
+   "avg_hr": 150.0,
+   "km": 85.7,
+   "efficiency": 1.082
+  },
+  {
+   "month": "2026-04",
+   "runs": 9,
+   "pace_min_km": 5.94,
+   "avg_hr": 146.0,
+   "km": 65.2,
+   "efficiency": 1.153
+  },
+  {
+   "month": "2026-06",
+   "runs": 4,
+   "pace_min_km": 6.5,
+   "avg_hr": 150.0,
+   "km": 29.6,
+   "efficiency": 1.026
+  },
+  {
+   "month": "2026-07",
+   "runs": 8,
+   "pace_min_km": 6.57,
+   "avg_hr": 156.0,
+   "km": 70.3,
+   "efficiency": 0.976
+  },
+  {
+   "month": "2026-08",
+   "runs": 7,
+   "pace_min_km": 6.41,
+   "avg_hr": 159.0,
+   "km": 68.4,
+   "efficiency": 0.981
+  },
+  {
+   "month": "2026-09",
+   "runs": 9,
+   "pace_min_km": 6.08,
+   "avg_hr": 152.0,
+   "km": 65.8,
+   "efficiency": 1.082
+  },
+  {
+   "month": "2026-10",
+   "runs": 12,
+   "pace_min_km": 6.12,
+   "avg_hr": 151.0,
+   "km": 100.9,
+   "efficiency": 1.082
+  },
+  {
+   "month": "2026-11",
+   "runs": 9,
+   "pace_min_km": 6.35,
+   "avg_hr": 146.0,
+   "km": 97.3,
+   "efficiency": 1.079
+  },
+  {
+   "month": "2026-12",
+   "runs": 9,
+   "pace_min_km": 6.09,
+   "avg_hr": 142.0,
+   "km": 55.1,
+   "efficiency": 1.156
+  }
+ ],
+ "races": [
+  {
+   "date": "2026-06-07",
+   "name": "Oxfordshire Triathlon",
+   "duration_s": 5757,
+   "distance_km": 26.07,
+   "avg_hr": 141.0
+  },
+  {
+   "date": "2026-08-01",
+   "name": "London Triathlon",
+   "duration_s": 9304,
+   "distance_km": 56.83,
+   "avg_hr": 136.0
+  },
+  {
+   "date": "2026-08-22",
+   "name": "London Triathlon",
+   "duration_s": 8733,
+   "distance_km": 45.44,
+   "avg_hr": 138.0
+  },
+  {
+   "date": "2026-08-30",
+   "name": "Zell am See Triathlon",
+   "duration_s": 26150,
+   "distance_km": 105.57,
+   "avg_hr": 151.0
+  }
+ ],
+ "personal_records": {
+  "as_of": "2026-12-19",
+  "run": [
+   {
+    "label": "1 km",
+    "time": "4:55",
+    "date": "2024-07-28"
+   },
+   {
+    "label": "5 km",
+    "time": "26:31",
+    "date": "2026-12-12"
+   },
+   {
+    "label": "10 km",
+    "time": "54:08",
+    "date": "2025-09-14"
+   },
+   {
+    "label": "Half marathon",
+    "time": "1:58:18",
+    "date": "2025-09-14"
+   }
+  ],
+  "longest_run_km": 21.36
+ }
+}
