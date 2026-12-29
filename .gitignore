@@ -1,0 +1,6 @@
+# Raw exports contain GPS start coordinates and IDs: never commit them.
+data/raw/
+__pycache__/
+.pytest_cache/
+*.duckdb
+tools/node_modules/
