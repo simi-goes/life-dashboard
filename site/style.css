@@ -1,0 +1,111 @@
+/* Design tokens. Neutral ink and paper, one hue per subject, one contrast colour (--hl) used only for selection. */
+:root{
+  --bg:#f6f5f1;--card:#fff;--fg:#1d1f23;--mute:#6b7078;--line:#e7e5de;--ink-line:#a9a79f;--heat0:#eeede7;
+  --train:#2e8b8b;--read:#8b5fa3;--hl:#ff5a1f;--hl-soft:rgba(255,90,31,.12);
+  --g-swim:#5b8fc4;--g-bike:#d2ae62;--g-indoor_bike:#e6d3a0;--g-run:#5aa17f;--g-strength:#8d93b8;--g-triathlon:#c0728a;--g-other:#b6bbc1;
+  --land:#ebeae4;--hit:color-mix(in srgb,var(--train) 26%,var(--land));
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#121316;--card:#1a1c20;--fg:#ecece8;--mute:#9aa0a8;--line:#2a2d33;--ink-line:#555a63;--heat0:#24272c;
+  --train:#4fc0b8;--read:#c496dc;--hl:#ff7a45;--hl-soft:rgba(255,122,69,.16);
+  --g-swim:#6fa6dc;--g-bike:#e0bf78;--g-indoor_bike:#8a7648;--g-run:#6cc29b;--g-strength:#a3a9cc;--g-triathlon:#d98aa0;--g-other:#6b7078;
+  --land:#23262b;}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--hl);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+
+/* Header: brand, section tabs, look-back window */
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 0 8px}
+.top .wrap:first-child{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-weight:650;font-size:1.05rem;text-decoration:none;letter-spacing:-.01em}
+.tabs{display:flex;gap:2px}
+.tabs a,.years button{border:1px solid transparent;color:var(--mute);border-radius:999px;font:inherit;font-size:.88rem;text-decoration:none;padding:4px 12px;background:none;cursor:pointer;transition:color .12s,border-color .12s}
+.tabs a:hover,.years button:hover{color:var(--fg);border-color:var(--hl)}
+.tabs a.on,.years button.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.years{display:flex;gap:4px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:thin}
+.years button{flex:none;border-color:var(--line)}
+.years button.on{border-color:var(--fg)}
+.years button.empty:not(.on){opacity:.45}
+
+/* Type and surfaces */
+main{padding-top:24px;padding-bottom:40px}
+h1{font-size:1.6rem;font-weight:650;letter-spacing:-.02em;margin:0 0 2px}
+h2{font-size:.95rem;font-weight:600;margin:0 0 2px}
+.sub{color:var(--mute);margin:0 0 20px}.note{color:var(--mute);font-size:.84rem;margin:2px 0 12px}
+.back{display:inline-block;color:var(--mute);text-decoration:none;font-size:.88rem;margin-bottom:8px}
+.back:hover{color:var(--hl)}
+.card,.kpi,.tile{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.card{padding:16px 18px;margin-bottom:16px;overflow-x:auto}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));margin-bottom:16px}
+.kpi{padding:12px 14px}
+.big{font-size:1.6rem;font-weight:600;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.lbl{color:var(--mute);font-size:.8rem}
+.grid2{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.grid2 .card{margin-bottom:0}
+.empty-state{padding:34px 8px;text-align:center;color:var(--mute)}
+
+/* Overview tiles */
+.home{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.tile{display:block;text-decoration:none;padding:18px;transition:border-color .12s,box-shadow .12s}
+.tile.wide{grid-column:1/-1}
+.tile:hover{border-color:var(--hl);box-shadow:0 0 0 1px var(--hl)}
+.tile h2{font-size:1.05rem;display:flex;justify-content:space-between}
+.tile h2 span{color:var(--mute);font-weight:400}
+.tile:hover h2 span{color:var(--hl)}
+.tile .row{display:flex;gap:18px;margin:10px 0 8px;flex-wrap:wrap}
+.tile .big{font-size:1.4rem}
+
+/* Charts */
+svg{width:100%;height:auto;display:block}
+svg text{fill:var(--mute);font-size:11px}svg text.v{fill:var(--fg)}
+svg text.pl{fill:var(--fg);font-size:12px;paint-order:stroke;stroke:var(--card);stroke-width:3px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--mute);margin-top:8px;align-items:center}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.bars .r{display:grid;grid-template-columns:minmax(70px,130px) 1fr auto;gap:10px;align-items:center;font-size:.88rem;margin:6px 0;padding:2px 4px;border-radius:6px}
+.bars .r .b{height:10px;border-radius:5px;background:var(--heat0);overflow:hidden}.bars .r .b i{display:block;height:100%;border-radius:5px}
+.bars .r .n{color:var(--mute);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px;margin:0 0 10px;gap:2px}
+.seg button{border:0;background:none;color:var(--mute);font:inherit;font-size:.82rem;padding:3px 12px;border-radius:999px;cursor:pointer}
+.seg button:hover{color:var(--fg)}.seg button.on{background:var(--fg);color:var(--bg)}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--fg);color:var(--bg);padding:6px 9px;border-radius:7px;font-size:.8rem;line-height:1.35;white-space:pre-line;max-width:260px;opacity:0;transition:opacity .08s}
+#tip.on{opacity:1}
+.foot{color:var(--mute);font-size:.82rem;padding-bottom:36px}
+[data-tip]{cursor:default}
+
+/* Selection: hover outlines, click fills with the contrast colour, everything else in the group recedes */
+[data-pick]{cursor:pointer;transition:opacity .12s}
+[data-pick].dim:not(.ov){opacity:.42}
+svg [data-pick]:not(.ov):not(.ln):hover{stroke:var(--hl);stroke-width:1.5}
+svg [data-pick].is-sel:not(.ov):not(.ln){fill:var(--hl)!important;stroke:var(--hl);stroke-width:1.5;opacity:1}
+svg .ov{fill:transparent}
+svg .ov:hover{fill:var(--hl-soft)}
+svg .ov.is-sel{fill:var(--hl-soft);stroke:var(--hl);stroke-width:1.5}
+svg .ln:hover,svg .ln.is-sel{stroke:var(--hl)!important;stroke-width:3.5;opacity:1!important}
+.bars .r[data-pick]:hover{background:var(--hl-soft)}
+.bars .r.is-sel{background:var(--hl-soft);box-shadow:inset 0 0 0 1.5px var(--hl)}
+.bars .r.is-sel .b i{background:var(--hl)!important}
+.readout{margin:10px 0 0;padding:8px 12px;border-radius:8px;border:1px dashed var(--line);font-size:.88rem;min-height:56px;color:var(--mute)}
+.readout b{color:var(--fg)}.readout.on{border:1px solid var(--hl);background:var(--hl-soft);color:var(--fg)}
+
+/* Bookshelf: outline spines on a hairline shelf */
+.shelf{position:relative;display:flex;align-items:flex-end;gap:5px;padding:0 4px;border-bottom:1px solid var(--ink-line);margin:26px 0 0}
+.shelf:first-child{margin-top:20px}
+.shelf .mo{position:absolute;left:4px;top:-20px;font-size:.7rem;color:var(--mute)}
+.spine{position:relative;flex:none;width:var(--w);height:var(--h);margin:0;padding:8px 0 6px;color:var(--fg);cursor:pointer;
+  font:500 11.5px/1 system-ui,sans-serif;writing-mode:vertical-rl;text-align:left;overflow:hidden;
+  background:none;border:1.5px solid var(--ink-line);border-bottom:0;border-radius:3px 3px 0 0;transition:transform .12s,border-color .12s,background .12s}
+.spine .t{display:block;max-height:calc(var(--h) - 22px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 calc((var(--w) - 14px)/2)}
+.spine.f-hardcover{border-width:2.5px}
+.spine.f-digital{border-style:dashed}
+.spine.f-audio{border-style:dotted;border-width:2px}
+.spine:hover{border-color:var(--hl);transform:translateY(-6px)}
+.spine.is-sel{border-color:var(--hl);background:var(--hl-soft);color:var(--hl);transform:translateY(-10px);opacity:1}
+.spine.dim{opacity:.4}
+.fmtkey{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.78rem;color:var(--mute);margin:0 0 4px}
+.fmtkey i{display:inline-block;width:12px;height:12px;border:1.5px solid var(--ink-line);margin-right:6px;vertical-align:-2px;border-radius:2px}
+
+/* wide charts scroll sideways on narrow screens instead of shrinking */
+#wk svg,#mo svg,#cal svg,#yoy svg,#tcal svg,#tw svg{min-width:640px}
