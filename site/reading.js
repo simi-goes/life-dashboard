@@ -1,4 +1,4 @@
-/* Reading: overview tile and drill-down page (bookshelf, monthly bars, histogram, calendar). */
+/* Reading: overview tile and drill-down page (bookshelf, monthly bars, histogram). */
 const Reading = {};
 
 Reading.short = t => t.split(/[:(]/)[0].trim();
@@ -61,12 +61,10 @@ Reading.page = (S, w, view) => {
     <p class="note">Every book finished in this window, oldest first. ${hasPages ? 'Width follows page count.' : 'Spines share one width for now; width will follow page count once pages are added to <code>data/book_pages.csv</code>.'} Tap a spine for details.</p>
     <div class="fmtkey"><span><i style="border-width:2.5px"></i>hardcover</span><span><i></i>paperback</span><span><i style="border-style:dashed"></i>digital</span><span><i style="border-style:dotted"></i>audio</span></div>
     <div id="wall"></div>${U.readout('book', 'Select a book to see its details.')}</section>
-  <section class="card"><h2>Books per month</h2><p class="note">Lighter bars are partial months within the window.</p><div id="mo"></div>${U.readout('mo', 'Select a month.')}</section>
   <div class="grid2">
     <section class="card"><h2>How long a book takes me</h2><p class="note">Days from first to last reading session.</p><div id="hist"></div>${U.readout('bin', 'Select a bar.')}</section>
-    <section class="card"><h2>Formats</h2><p class="note">How I read, by format.</p><div id="fmt"></div></section>
-  </div>
-  <section class="card"><h2>Days with a book on the go</h2><p class="note">Shaded by how many books were in progress that day.</p><div id="cal"></div>${U.readout('rday', 'Select a day.')}</section>`);
+    <section class="card"><h2>Books per month</h2><p class="note">Lighter bars are partial months within the window.</p><div id="mo"></div>${U.readout('mo', 'Select a month.')}</section>
+  </div>`);
 
   Reading.shelf(U.$('#wall', view), S, books);
   let rz; removeEventListener('resize', Reading._rz);
@@ -77,10 +75,6 @@ Reading.page = (S, w, view) => {
     label: f[0].toUpperCase() + f.slice(1), value: n, color: 'var(--read)', pick: 'fmt',
     text: `${n} · ${Math.round(n / r.books_finished * 100)}%`, tip: `${f}: ${n} books`,
   })));
-  U.heatmap(U.$('#cal', view), w, Reading.inProgress(S, w), {
-    color: 'var(--read)', label: 'Days with a book in progress', group: 'rday',
-    tip: (iso, v) => `${U.dateLabel(iso)}\n${v ? v + (v === 1 ? ' book' : ' books') + ' in progress' : 'No book on the go'}`,
-  });
 };
 
 Reading.medianPages = S => {
