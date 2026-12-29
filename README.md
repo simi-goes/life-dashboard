@@ -14,7 +14,7 @@ An overview with four sections. Each opens a focused page, and a year selector (
 
 - **Time:** training and reading overlaid. A calendar with hours trained as the fill, a ring for a book on the go and a dot for a book finished (toggle either layer), a week-by-week chart with both signals, a weekly scatter of training hours against reading days, and how my days split.
 - **Training:** weekly hours by discipline, a daily calendar heatmap, discipline mix, weekday pattern and a year-on-year cumulative comparison.
-- **Reading:** a bookshelf of every book finished in the window as outline spines in chronological order (width follows page count once `data/book_pages.csv` is filled; border style shows format), books per month, days-to-finish distribution, formats and a "book on the go" calendar.
+- **Reading:** a bookshelf of every book finished in the window as outline spines in chronological order (width follows page count once `data/book_pages.csv` is filled; border style shows format), books per month, days-to-finish distribution, and formats. The book-on-the-go calendar lives on the Time page.
 - **Places:** a map of where I have trained, with places first visited in the window ringed, plus rankings by place and country.
 
 ## Design decisions
