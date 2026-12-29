@@ -6,8 +6,10 @@ this step is committed to a public repo.
 from __future__ import annotations
 
 import csv
+import math
 import re
 import sys
+from collections import Counter
 from datetime import date
 from pathlib import Path
 
@@ -19,8 +21,17 @@ SPORT_GROUPS = {
     904: "mobility", 905: "mobility",
     900: "walk", 10000: "triathlon",
 }
-FIELDS = ["date", "sport", "sport_group", "name", "duration_s", "distance_km",
-          "avg_hr", "calories", "sets"]
+FIELDS = ["date", "sport", "sport_group", "name", "place", "duration_s",
+          "distance_km", "avg_hr", "calories", "sets"]
+PLACE_FIELDS = ["place", "country_code", "country", "country_id", "lat", "lon"]
+
+CLUSTER_KM = 30          # activities within this radius share one "place"
+PUBLIC_GRID_DEG = 0.5    # published coordinates are snapped to this grid (~35 km)
+SPORT_SUFFIX = re.compile(
+    r"\s+(Trail Run|Run|Road Bike|Gravel Bike|Mountain Bike|Open Water|Pool Swim|"
+    r"Hike|Triathlon|Ski|Walk)$")
+GENERIC_NAMES = {"England", "Scotland", "Wales", "Cornwall"}
+LABEL_OVERRIDES = {"Ghajnsielem": "Gozo"}
 
 
 def hms_to_seconds(text: str) -> int:
@@ -44,7 +55,12 @@ def parse_block(block: str) -> dict | None:
         return None
     sport_code = int(code.group(1))
     loc = re.search(r"Location: (.+)", block)
+    xy = re.search(r"Start Coordinates: (-?[\d.]+), (-?[\d.]+)", block)
     return {
+        # Internal only: consumed by assign_places() and never written out.
+        "_lat": float(xy.group(1)) if xy else None,
+        "_lon": float(xy.group(2)) if xy else None,
+        "_loc": SPORT_SUFFIX.sub("", loc.group(1).strip()) if loc and xy else None,
         "date": date.fromisoformat(head.group(2)).isoformat(),
         "sport": head.group(1).strip(),
         "sport_group": SPORT_GROUPS.get(sport_code, "other"),
@@ -55,6 +71,7 @@ def parse_block(block: str) -> dict | None:
         "avg_hr": _num(r"Avg HR: (\d+) bpm", block),
         "calories": _num(r"Calories: (\d+) kcal", block),
         "sets": _num(r"Sets: (\d+)", block),
+        "place": "",
     }
 
 
@@ -64,13 +81,84 @@ def parse_export(text: str) -> list[dict]:
     return sorted(rows, key=lambda r: r["date"])
 
 
-def main(src: str, dst: str) -> None:
-    rows = parse_export(Path(src).read_text())
-    with open(dst, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=FIELDS)
+def haversine_km(a: tuple[float, float], b: tuple[float, float]) -> float:
+    la1, lo1, la2, lo2 = map(math.radians, (*a, *b))
+    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+    return 12742 * math.asin(math.sqrt(h))
+
+
+def cluster_places(rows: list[dict]) -> list[dict]:
+    """Group geotagged activities into ~30 km places.
+
+    Seeds are taken from the most frequent exact locations, so the busiest
+    spot in an area defines the cluster. Returns one dict per place with a
+    label (the watch's own city name, majority vote), a centroid and the row
+    indices it contains.
+    """
+    geo = [i for i, r in enumerate(rows) if r["_lat"] is not None]
+    freq = Counter((round(rows[i]["_lat"], 2), round(rows[i]["_lon"], 2)) for i in geo)
+    seeds: list[tuple[float, float]] = []
+    for pt, _ in freq.most_common():
+        if not any(haversine_km(pt, s) <= CLUSTER_KM for s in seeds):
+            seeds.append(pt)
+    places = [{"seed": s, "members": []} for s in seeds]
+    for i in geo:
+        pt = (rows[i]["_lat"], rows[i]["_lon"])
+        best = min(places, key=lambda p: haversine_km(pt, p["seed"]))
+        best["members"].append(i)
+    for p in places:
+        m = p["members"]
+        p["lat"] = sum(rows[i]["_lat"] for i in m) / len(m)
+        p["lon"] = sum(rows[i]["_lon"] for i in m) / len(m)
+        votes = Counter(rows[i]["_loc"] for i in m)
+        named = [(n, c) for n, c in votes.most_common() if n not in GENERIC_NAMES
+                 and "Province" not in n]
+        label = (named or votes.most_common())[0][0]
+        p["label"] = LABEL_OVERRIDES.get(label, label)
+    return places
+
+
+def snap(v: float) -> float:
+    return round(round(v / PUBLIC_GRID_DEG) * PUBLIC_GRID_DEG, 2)
+
+
+def assign_places(rows: list[dict], lookup_country) -> list[dict]:
+    """Label rows with a place and return the (coarse) places table."""
+    places = cluster_places(rows)
+    countries = lookup_country([(p["lat"], p["lon"]) for p in places])
+    table = []
+    for p, (cc, country, cid) in zip(places, countries):
+        for i in p["members"]:
+            rows[i]["place"] = p["label"]
+        table.append({"place": p["label"], "country_code": cc, "country": country,
+                      "country_id": cid, "lat": snap(p["lat"]), "lon": snap(p["lon"])})
+    return table
+
+
+def lookup_country_offline(points):
+    import pycountry
+    import reverse_geocoder as rg
+
+    out = []
+    for hit in rg.search(points, mode=1):
+        c = pycountry.countries.get(alpha_2=hit["cc"])
+        out.append((hit["cc"], getattr(c, "common_name", c.name), c.numeric))
+    return out
+
+
+def write_csv(path: str, fields: list[str], rows: list[dict]) -> None:
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
         w.writeheader()
         w.writerows(rows)
-    print(f"wrote {len(rows)} activities to {dst}")
+
+
+def main(src: str, out_dir: str) -> None:
+    rows = parse_export(Path(src).read_text())
+    places = assign_places(rows, lookup_country_offline)
+    write_csv(f"{out_dir}/activities.csv", FIELDS, rows)
+    write_csv(f"{out_dir}/places.csv", PLACE_FIELDS, places)
+    print(f"wrote {len(rows)} activities and {len(places)} places to {out_dir}")
 
 
 if __name__ == "__main__":
