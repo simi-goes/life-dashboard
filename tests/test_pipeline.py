@@ -2,7 +2,7 @@ import csv
 from datetime import date
 
 from pipeline.build import build
-from pipeline.ingest import (PUBLIC_GRID_DEG, assign_places, haversine_km,
+from pipeline.ingest import (PUBLIC_GRID_DEG, assign_places, haversine_km, local_hour,
                              hms_to_seconds, parse_block, parse_export, write_csv,
                              FIELDS, PLACE_FIELDS)
 
@@ -71,8 +71,11 @@ def _reading(tmp_path, rows):
     (tmp_path / "reading.csv").write_text("\n".join(lines) + "\n")
 
 
-def _build(tmp_path, blocks, overrides="", reading=None):
+def _build(tmp_path, blocks, overrides="", reading=None, hours=None):
     rows = parse_export("\n\n".join(blocks))
+    for i, r in enumerate(rows):
+        if hours:
+            r["start_hour"] = hours[i % len(hours)]
     table = assign_places(rows, FAKE_COUNTRIES)
     write_csv(str(tmp_path / "a.csv"), FIELDS, rows)
     write_csv(str(tmp_path / "p.csv"), PLACE_FIELDS, table)
@@ -233,3 +236,54 @@ def test_fetch_pages_keeps_manual_rows_and_falls_back(tmp_path):
     assert fp.plausible(5) is None and fp.plausible(5000) is None and fp.plausible(300) == 300
     assert fp.same_title("Four: A Subtitle", "Four") and not fp.same_title("Four", "Five")
     
+
+
+def test_local_hour_uses_country_time_zone():
+    noon_utc = 1782907200  # 2026-07-01 12:00 UTC (British Summer Time)
+    assert local_hour(noon_utc, "GB", None) == 13
+    assert local_hour(noon_utc, "AT", None) == 14
+    assert local_hour(noon_utc, None, None) == 13          # no GPS: home time zone
+    assert local_hour(noon_utc, "CA", -123.1) == 5          # Vancouver
+    assert local_hour(None, "GB", None) is None
+
+
+def _many_runs(n, long_day):
+    out = []
+    for i in range(n):
+        d = f"2026-{1 + i // 28:02d}-{1 + i % 28:02d}"
+        mins = 30 + (i % 5)
+        out.append(block(i + 1, "Outdoor Run", d, "London Run", "51.5, -0.12", f"{mins}:00", f"{mins / 6:.2f}", 100))
+    out.append(block(n + 1, "Outdoor Run", long_day, "London Run", "51.5, -0.12", "2:30:00", "25", 100))
+    return out
+
+
+def test_a_much_longer_run_is_flagged_as_standout(tmp_path):
+    out = _build(tmp_path, _many_runs(40, "2026-12-05"))
+    cols = out["sessions_columns"]
+    rows = [dict(zip(cols, r)) for r in out["sessions"]]
+    assert len(rows) == 41
+    flagged = [out["sessions"][x["i"]] for x in out["standouts"]]
+    assert [dict(zip(cols, r))["date"] for r in flagged] == ["2026-12-05"]
+    assert any("longest run" in w["text"].lower() or "long run" in w["text"].lower()
+               for w in out["standouts"][0]["why"])
+    assert all(r["score"] is not None for r in rows)
+
+
+def test_too_little_history_means_no_score(tmp_path):
+    out = _build(tmp_path, [RUN, RUN2])
+    assert out["standouts"] == []
+    assert all(r[out["sessions_columns"].index("score")] is None for r in out["sessions"])
+
+
+def test_time_of_day_counts_cover_24_hours_and_match_session_totals(tmp_path):
+    out = _build(tmp_path, [RUN, RUN2, ALPS, GYM, OLD], hours=[6])
+    w = win(out, "last12")
+    by_hour = w["training"]["by_hour"]
+    assert all(len(v) == 24 for v in by_hour.values())
+    assert sum(sum(v) for v in by_hour.values()) == sum(w["training"]["sessions"].values())
+    assert sum(v[6] for v in by_hour.values()) == sum(w["training"]["sessions"].values())
+
+
+def test_staging_works_without_start_hour_column(tmp_path):
+    out = _build(tmp_path, [RUN])
+    assert out["sessions"]    # fixtures predate start_hour; sessions still build

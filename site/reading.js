@@ -1,4 +1,4 @@
-/* Reading: overview tile and drill-down page (bookshelf, monthly bars, histogram). */
+/* Reading: overview tile and drill-down page (bookshelf and days-to-finish histogram). */
 const Reading = {};
 
 Reading.short = t => t.split(/[:(]/)[0].trim();
@@ -61,15 +61,11 @@ Reading.page = (S, w, view) => {
     <p class="note">Every book finished in this window, oldest first. ${hasPages ? 'Width follows page count.' : 'Spines share one width for now; width will follow page count once pages are added to <code>data/book_pages.csv</code>.'} Tap a spine for details.</p>
     <div class="fmtkey"><span><i style="border-width:2.5px"></i>hardcover</span><span><i></i>paperback</span><span><i style="border-style:dashed"></i>digital</span><span><i style="border-style:dotted"></i>audio</span></div>
     <div id="wall"></div>${U.readout('book', 'Select a book to see its details.')}</section>
-  <div class="grid2">
-    <section class="card"><h2>How long a book takes me</h2><p class="note">Days from first to last reading session.</p><div id="hist"></div>${U.readout('bin', 'Select a bar.')}</section>
-    <section class="card"><h2>Books per month</h2><p class="note">Lighter bars are partial months within the window.</p><div id="mo"></div>${U.readout('mo', 'Select a month.')}</section>
-  </div>`);
+  <section class="card"><h2>How long a book takes me</h2><p class="note">Days from first to last reading session.</p><div id="hist"></div>${U.readout('bin', 'Select a bar.')}</section>`);
 
   Reading.shelf(U.$('#wall', view), S, books);
   let rz; removeEventListener('resize', Reading._rz);
   addEventListener('resize', Reading._rz = () => { clearTimeout(rz); rz = setTimeout(() => { const wall = U.$('#wall'); if (wall) Reading.shelf(wall, S, books); }, 120); });
-  Reading.monthly(U.$('#mo', view), w, r.monthly);
   Reading.histogram(U.$('#hist', view), books);
 };
 
@@ -103,21 +99,6 @@ Reading.shelf = (wall, S, books) => {
     }).join('')}</div>`;
   }).join('');
   U.pick.apply('book');
-};
-
-Reading.monthly = (el, w, monthly) => {
-  const W = 900, H = 210, M = { l: 30, r: 6, t: 14, b: 24 }, ph = H - M.t - M.b;
-  const mx = Math.max(4, Math.max(...monthly.map(m => m.books)) + 1), n = monthly.length, bw = (W - M.l - M.r) / n;
-  let g = '';
-  for (let i = 0; i <= 4; i++) { const y = H - M.b - ph * i / 4; g += `<line x1="${M.l}" x2="${W - M.r}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".12"/><text x="${M.l - 6}" y="${y + 4}" text-anchor="end">${Math.round(mx * i / 4)}</text>`; }
-  monthly.forEach((m, i) => {
-    const partial = (i === 0 && w.start.slice(8) !== '01') || (i === n - 1 && w.partial);
-    const h = m.books / mx * ph, x = M.l + i * bw + 6, cx = M.l + (i + .5) * bw;
-    g += `<rect x="${x.toFixed(1)}" y="${(H - M.b - h).toFixed(1)}" width="${(bw - 12).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="var(--read)" opacity="${partial ? .45 : 1}" data-pick="mo|${m.month}" data-tip="${U.esc(U.monthShort(m.month) + ' ' + m.month.slice(0, 4) + ': ' + m.books + (m.books === 1 ? ' book' : ' books') + (partial ? ' (partial month)' : ''))}"/>`;
-    if (m.books) g += `<text class="v" x="${cx.toFixed(1)}" y="${(H - M.b - h - 4).toFixed(1)}" text-anchor="middle">${m.books}</text>`;
-    g += `<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle">${U.monthShort(m.month)}${n > 12 && (i === 0 || m.month.endsWith('-01')) ? ' ' + m.month.slice(2, 4) : ''}</text>`;
-  });
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Books finished per month">${g}</svg>`;
 };
 
 Reading.histogram = (el, books) => {

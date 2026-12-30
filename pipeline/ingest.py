@@ -10,8 +10,9 @@ import math
 import re
 import sys
 from collections import Counter
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 SPORT_GROUPS = {
     100: "run", 101: "run", 102: "run", 103: "run", 104: "hike",
@@ -22,7 +23,7 @@ SPORT_GROUPS = {
     900: "walk", 10000: "triathlon",
 }
 FIELDS = ["date", "sport", "sport_group", "name", "place", "duration_s",
-          "distance_km", "avg_hr", "calories", "sets"]
+          "distance_km", "avg_hr", "calories", "sets", "start_hour"]
 PLACE_FIELDS = ["place", "country_code", "country", "country_id", "lat", "lon"]
 
 CLUSTER_KM = 30          # activities within this radius share one "place"
@@ -32,6 +33,23 @@ SPORT_SUFFIX = re.compile(
     r"Hike|Triathlon|Ski|Walk)$")
 GENERIC_NAMES = {"England", "Scotland", "Wales", "Cornwall"}
 LABEL_OVERRIDES = {"Ghajnsielem": "Gozo"}
+
+# Local time of day is published as a whole hour only. Sessions with a GPS fix use the time zone of the
+# country they happened in; everything else (gym, pool) is assumed to be at home.
+HOME_TZ = "Europe/London"
+COUNTRY_TZ = {"GB": "Europe/London", "AT": "Europe/Vienna", "FR": "Europe/Paris", "IT": "Europe/Rome",
+              "ES": "Europe/Madrid", "MT": "Europe/Malta", "DK": "Europe/Copenhagen",
+              "ZA": "Africa/Johannesburg"}
+
+
+def local_hour(ts: int | None, country_code: str | None, lon: float | None) -> int | None:
+    if ts is None:
+        return None
+    if country_code == "CA":
+        tz = "America/Vancouver" if (lon is not None and lon < -100) else "America/Toronto"
+    else:
+        tz = COUNTRY_TZ.get(country_code or "", HOME_TZ)
+    return datetime.fromtimestamp(ts, timezone.utc).astimezone(ZoneInfo(tz)).hour
 
 
 def hms_to_seconds(text: str) -> int:
@@ -56,7 +74,9 @@ def parse_block(block: str) -> dict | None:
     sport_code = int(code.group(1))
     loc = re.search(r"Location: (.+)", block)
     xy = re.search(r"Start Coordinates: (-?[\d.]+), (-?[\d.]+)", block)
+    ts = re.search(r"startTimestamp=(\d+)", block)
     return {
+        "_ts": int(ts.group(1)) if ts else None,
         # Internal only: consumed by assign_places() and never written out.
         "_lat": float(xy.group(1)) if xy else None,
         "_lon": float(xy.group(2)) if xy else None,
@@ -130,6 +150,7 @@ def assign_places(rows: list[dict], lookup_country) -> list[dict]:
     for p, (cc, country, cid) in zip(places, countries):
         for i in p["members"]:
             rows[i]["place"] = p["label"]
+            rows[i]["_cc"] = cc
         table.append({"place": p["label"], "country_code": cc, "country": country,
                       "country_id": cid, "lat": snap(p["lat"]), "lon": snap(p["lon"])})
     return table
@@ -156,6 +177,8 @@ def write_csv(path: str, fields: list[str], rows: list[dict]) -> None:
 def main(src: str, out_dir: str) -> None:
     rows = parse_export(Path(src).read_text())
     places = assign_places(rows, lookup_country_offline)
+    for r in rows:
+        r["start_hour"] = local_hour(r["_ts"], r.get("_cc"), r["_lon"])
     write_csv(f"{out_dir}/activities.csv", FIELDS, rows)
     write_csv(f"{out_dir}/places.csv", PLACE_FIELDS, places)
     print(f"wrote {len(rows)} activities and {len(places)} places to {out_dir}")
