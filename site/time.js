@@ -171,6 +171,11 @@ Time.page = (S, w, view) => {
       <p class="note">Each square is a day. Fill is hours trained; the plum ring marks a book on the go and the dot a book finished.${D.hasReading ? '' : ' There is no reading data in this window.'}</p>
       ${D.hasReading ? `<div class="seg" id="seg" role="group" aria-label="Show"><button data-m="both">Both</button><button data-m="training">Training</button><button data-m="reading">Reading</button></div>` : ''}
       <div id="tcal"></div>${U.readout('day', 'Select a day to see both.')}</section>
+    <section class="card"><h2>Week by week</h2>
+      <p class="note">Bars are hours trained. ${D.hasReading ? 'The plum line is days in the week with a book on the go, and diamonds mark a week a book was finished.' : ''}</p>
+      <div id="tw"></div>
+      <div class="legend"><span><i style="background:var(--train)"></i>Hours trained</span>${D.hasReading ? '<span><i style="background:var(--read);height:3px;vertical-align:3px"></i>Days with a book on the go</span><span style="color:var(--read)">◆ book finished</span>' : ''}</div>
+      ${U.readout('wk', 'Select a week to see both.')}</section>
     ${D.hasReading ? `<div class="grid2">
       <section class="card"><h2>Do heavy training weeks crowd out reading?</h2><p class="note">One dot per week. Select a dot and the same week lights up above.</p><div id="tsc"></div></section>
       <section class="card"><h2>How my days split</h2><p class="note">Every day since the first book was logged.</p><div id="tsp"></div></section>
