@@ -211,20 +211,25 @@ def test_fetch_pages_keeps_manual_rows_and_falls_back(tmp_path):
         'One,X,9780000000001,paperback,read,"2026/01/01-2026/01/05"\n'
         'Two,X,9780000000002,paperback,read,"2026/02/01-2026/02/05"\n'
         'Three,X,9780000000003,paperback,read,"2026/03/01-2026/03/05"\n'
+        'Four: A Subtitle,Y Z,9780000000004,audio,read,"2026/03/01-2026/03/05"\n'
         'Odd,X,not-an-isbn,paperback,read,"2026/04/01-2026/04/05"\n')
     pages = tmp_path / "book_pages.csv"
     pages.write_text("isbn,title,pages\n9780000000001,One,111\n")           # manual entry must win
-    calls = {"ol": [], "gb": []}
+    calls = {"ol": [], "gb": [], "bt": []}
     ol = lambda isbns, fetch=None: (calls["ol"].append(isbns), {"9780000000002": 250})[1]
     gb = lambda isbns, fetch=None: (calls["gb"].append(isbns), {"9780000000003": 400})[1]
+    bt = lambda books, fetch=None: (calls["bt"].append(books), {"9780000000004": 300})[1]
     orig = fp.lookup
-    fp.lookup = lambda isbns: orig(isbns, ol=ol, gb=gb)
+    fp.lookup = lambda isbns, books=None: orig(isbns, books, ol=ol, gb=gb, bt=bt)
     try:
         fp.main(str(reading), str(pages))
     finally:
         fp.lookup = orig
-    assert calls["ol"] == [["9780000000002", "9780000000003"]]               # skips the one we already have
-    assert calls["gb"] == [["9780000000003"]]                                 # only the leftover
-    assert fp.load_existing(pages) == {"9780000000001": ("One", 111), "9780000000002": ("Two", 250),
-                                       "9780000000003": ("Three", 400)}
+    assert calls["ol"] == [["9780000000002", "9780000000003", "9780000000004"]]   # skips the one we already have
+    assert calls["gb"] == [["9780000000003", "9780000000004"]]                     # only the leftovers
+    assert calls["bt"] == [{"9780000000004": ("Four: A Subtitle", "Y Z")}]         # title search is last resort
+    assert fp.load_existing(pages) == {"9780000000001": ("One", 111, "isbn"), "9780000000002": ("Two", 250, "isbn"),
+                                       "9780000000003": ("Three", 400, "isbn"), "9780000000004": ("Four: A Subtitle", 300, "title")}
     assert fp.plausible(5) is None and fp.plausible(5000) is None and fp.plausible(300) == 300
+    assert fp.same_title("Four: A Subtitle", "Four") and not fp.same_title("Four", "Five")
+    
