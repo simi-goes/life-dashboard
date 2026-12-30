@@ -201,3 +201,30 @@ def test_page_counts_come_from_optional_isbn_file(tmp_path):
 def test_page_counts_are_null_without_the_file(tmp_path):
     out = _build(tmp_path, [RUN])
     assert out["books"][0]["pages"] is None
+
+
+def test_fetch_pages_keeps_manual_rows_and_falls_back(tmp_path):
+    from pipeline import fetch_pages as fp
+    reading = tmp_path / "reading.csv"
+    reading.write_text(
+        "Title,Authors,ISBN/UID,Format,Read Status,Dates Read\n"
+        'One,X,9780000000001,paperback,read,"2026/01/01-2026/01/05"\n'
+        'Two,X,9780000000002,paperback,read,"2026/02/01-2026/02/05"\n'
+        'Three,X,9780000000003,paperback,read,"2026/03/01-2026/03/05"\n'
+        'Odd,X,not-an-isbn,paperback,read,"2026/04/01-2026/04/05"\n')
+    pages = tmp_path / "book_pages.csv"
+    pages.write_text("isbn,title,pages\n9780000000001,One,111\n")           # manual entry must win
+    calls = {"ol": [], "gb": []}
+    ol = lambda isbns, fetch=None: (calls["ol"].append(isbns), {"9780000000002": 250})[1]
+    gb = lambda isbns, fetch=None: (calls["gb"].append(isbns), {"9780000000003": 400})[1]
+    orig = fp.lookup
+    fp.lookup = lambda isbns: orig(isbns, ol=ol, gb=gb)
+    try:
+        fp.main(str(reading), str(pages))
+    finally:
+        fp.lookup = orig
+    assert calls["ol"] == [["9780000000002", "9780000000003"]]               # skips the one we already have
+    assert calls["gb"] == [["9780000000003"]]                                 # only the leftover
+    assert fp.load_existing(pages) == {"9780000000001": ("One", 111), "9780000000002": ("Two", 250),
+                                       "9780000000003": ("Three", 400)}
+    assert fp.plausible(5) is None and fp.plausible(5000) is None and fp.plausible(300) == 300

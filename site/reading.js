@@ -71,10 +71,6 @@ Reading.page = (S, w, view) => {
   addEventListener('resize', Reading._rz = () => { clearTimeout(rz); rz = setTimeout(() => { const wall = U.$('#wall'); if (wall) Reading.shelf(wall, S, books); }, 120); });
   Reading.monthly(U.$('#mo', view), w, r.monthly);
   Reading.histogram(U.$('#hist', view), books);
-  U.hbars(U.$('#fmt', view), Object.entries(r.formats).map(([f, n]) => ({
-    label: f[0].toUpperCase() + f.slice(1), value: n, color: 'var(--read)', pick: 'fmt',
-    text: `${n} · ${Math.round(n / r.books_finished * 100)}%`, tip: `${f}: ${n} books`,
-  })));
 };
 
 Reading.medianPages = S => {
