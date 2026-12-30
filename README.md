@@ -12,9 +12,9 @@ StoryGraph CSV ─────────────────────�
 
 An overview with four sections. Each opens a focused page, and a year selector (last 12 months, or any calendar year with data) changes the window everywhere.
 
-- **Time:** training and reading overlaid. A calendar with hours trained as the fill, a ring for a book on the go and a dot for a book finished (toggle either layer), a week-by-week chart with both signals, a weekly scatter of training hours against reading days, and how my days split.
-- **Training:** weekly hours by discipline, a daily calendar heatmap, discipline mix, weekday pattern and a year-on-year cumulative comparison.
-- **Reading:** a bookshelf of every book finished in the window as outline spines in chronological order (width follows page count once `data/book_pages.csv` is filled; border style shows format), books per month, days-to-finish distribution, and formats. The book-on-the-go calendar lives on the Time page.
+- **Time:** training and reading overlaid on one calendar (hours trained as the fill, a ring for a book on the go, a dot for a book finished; the same calendar is the Overview tile). Below it an explorer: pick any two measures (hours, run/bike/swim/strength hours, sessions, distance, training days, reading days, books finished, pages), bucket by week or month, optionally pair each period with the *next* one, and see a scatter with a fitted line and 95% band, Pearson and Spearman correlation with a confidence interval, a permutation p-value, and a plain-English verdict. A lowest/middle/highest-third comparison and a split of my days sit underneath.
+- **Training:** weekly hours by discipline, discipline mix, weekday pattern, time of day (when sessions start, stacked by discipline), standout sessions, and a year-on-year cumulative comparison.
+- **Reading:** a bookshelf of every book finished in the window as outline spines in chronological order (width follows page count once `data/book_pages.csv` is filled; border style shows format) and the days-to-finish distribution.
 - **Places:** a map of where I have trained, with places first visited in the window ringed, plus rankings by place and country.
 
 ## Design decisions
@@ -23,6 +23,8 @@ An overview with four sections. Each opens a focused page, and a year selector (
 
 - **Privacy by construction.** The raw export contains GPS start coordinates, which point at my home. `ingest` groups activities into ~30 km places, labels them with city names, snaps the published coordinates to a 0.5° grid and drops everything else. Only cleaned CSVs are committed, `data/raw/` is gitignored, and a test asserts that raw coordinates never reach the output.
 - **Cleansing is data, not code.** My watch has no indoor-bike profile, so indoor rides are logged as Gym Cardio. `data/cleansing_rules.csv` reclassifies Gym Cardio sessions of 15+ minutes as Indoor Ride, and `data/cleansing_overrides.csv` fixes individual sessions. The recorded data is never edited.
+- **Standout sessions are scored against my own history.** `pipeline/sessions.py` builds one row per session and scores it per sport with robust z-scores (median and MAD) on log duration, log distance and log calories. Speed is scored against sessions of a similar distance, so a fast 5 km is compared with other 5 to 10 km runs rather than with long easy ones. A session's score is its largest z; 2.0 or more is flagged (roughly the top 5% for a sport). Implausible speeds (GPS glitches, mislabelled sports) are excluded, and sports with fewer than 15 sessions are not scored.
+- **The explorer does honest statistics in the browser.** `site/stats.js` has no dependencies. The p-value is a seeded permutation test (2,000 shuffles), so it is reproducible. Neighbouring weeks are not independent, so the p-value is optimistic, and the page says so. It describes patterns in my data, not causes.
 - **SQL does the modelling.** Per-window KPIs (hours, sessions per week, streaks, books, formats, places) are DuckDB queries in `pipeline/build.py`. The page slices two fact tables (daily hours, list of books) for charts and does no business logic.
 - **Same window everywhere.** "Last 12 months" is a rolling 365 days; each year is a calendar year (the current one is year to date).
 - **No backend, no framework.** Plain HTML, CSS and JS with hand-written SVG charts. The map uses a Natural Earth projection implemented in a few lines and a 1:50m basemap generated once by `tools/make_basemap.mjs`.
@@ -31,6 +33,7 @@ An overview with four sections. Each opens a focused page, and a year selector (
 ## Known limitations
 
 - Reading: 17 books marked read have no dates in the StoryGraph export and are excluded. The export has no ratings, moods or page counts, so spines share one width until `data/book_pages.csv` (columns `isbn,title,pages`) is filled in; books missing from it use the median. Fill it with `python -m pipeline.fetch_pages data/reading.csv data/book_pages.csv` (run locally; it looks pages up by ISBN on Open Library, then Google Books, and never overwrites rows already in the file).
+- Time of day: only the local start *hour* (0 to 23) is published, never a timestamp. Sessions with a GPS fix use the time zone of the country they happened in; gym and pool sessions have no location and are assumed to be on UK time. Fill in the `COUNTRY_TZ` / `HOME_TZ` settings in `pipeline/ingest.py` if that is wrong for some period.
 - All Gym Cardio sessions of 15+ minutes are treated as indoor rides across all years. Use the overrides file for exceptions.
 - Only outdoor activities with a GPS fix appear on the map. Pool and gym sessions have no location.
 - Refreshing data is manual for now. The COROS API is not reachable from CI.
@@ -43,7 +46,7 @@ python -m pytest
 
 # local only: needs the raw export and the geocoder
 pip install -r requirements-ingest.txt
-python -m pipeline.ingest data/raw/all_records.txt data
+python -m pipeline.ingest data/raw/all_records.txt data    # re-run after a fresh export; it adds start_hour
 
 python -m pipeline.build data/activities.csv data/places.csv \
   data/cleansing_rules.csv data/cleansing_overrides.csv data/reading.csv site/data.json
@@ -55,6 +58,7 @@ python -m http.server -d site 8000
 - `v1` (tag): single static page with training, map and reading sections.
 - `v2`: interactive overview with drill-down pages, a bookshelf and year selector.
 - `v2.1`: Time page overlaying training and reading, outline spines, harmonised design and selection highlighting.
+- `v3`: relationship explorer on the Time page, time-of-day and standout sessions on the Training page, page-count-sized spines, and a leaner Training, Reading and Overview.
 
 ## Roadmap
 

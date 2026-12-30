@@ -52,6 +52,8 @@ U.$('#years').addEventListener('click', e => {
 Promise.all([fetch('data.json').then(r => r.json()), fetch('world.json').then(r => r.json())]).then(([d, world]) => {
   Object.assign(S, d, { world });
   S.daily = d.daily.map(r => [r[0], r.slice(1)]);   // [iso, [hours per group]]
+  S.sess = d.sessions.map(([date, grp, sport, min, km, hr, kcal, hour, score, top], i) => ({ i, date, grp, sport, min, km, hr, kcal, hour, score, top }));
+  S.so = new Map(d.standouts.map(x => [x.i, x]));
   try { const k = localStorage.getItem('life-dashboard-window'); if (k && S.windows.some(w => w.key === k)) S.win = k; } catch (_) { /* optional */ }
   render();
 }).catch(err => { U.$('#view').innerHTML = `<div class="card">${U.empty('Could not load the data: ' + err.message)}</div>`; });

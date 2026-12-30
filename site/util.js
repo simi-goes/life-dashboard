@@ -83,6 +83,7 @@ U.pick = (() => {
       });
     },
     reset() { for (const g of Object.keys(sel)) delete sel[g]; },
+    clear(g) { delete sel[g]; apply(g); },
     apply,
     current: g => sel[g] ?? null,
   };

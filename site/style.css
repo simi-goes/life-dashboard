@@ -109,3 +109,35 @@ svg .ln:hover,svg .ln.is-sel{stroke:var(--hl)!important;stroke-width:3.5;opacity
 
 /* wide charts scroll sideways on narrow screens instead of shrinking */
 #wk svg,#cal svg,#yoy svg,#tcal svg,#tw svg{min-width:640px}
+
+/* Explorer */
+select{font:inherit;font-size:.92rem;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 26px 5px 10px;max-width:100%;cursor:pointer}
+select:hover{border-color:var(--hl)}
+.pick-row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:4px 0 12px;font-size:.95rem}
+.pick-row label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.presets button{font:inherit;font-size:.8rem;color:var(--mute);background:none;border:1px solid var(--line);border-radius:999px;padding:3px 11px;cursor:pointer;text-align:left}
+.presets button:hover{color:var(--fg);border-color:var(--hl)}
+.ctrls{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-bottom:12px}
+.ctrls .seg{margin:0}
+.ex-grid{display:grid;gap:20px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
+@media (max-width:760px){.ex-grid{grid-template-columns:1fr}}
+.ex-grid svg{min-width:0}
+.verdict{margin:0 0 12px;font-size:.98rem;line-height:1.4}
+.stat-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.stat .big{font-size:1.3rem}
+
+/* Standout sessions */
+.so-list{margin-top:14px;border-top:1px solid var(--line)}
+.so-row{display:grid;grid-template-columns:12px 1fr auto;gap:12px;align-items:start;padding:10px 8px;border-bottom:1px solid var(--line);border-radius:6px}
+.so-row:hover{background:var(--hl-soft)}
+.so-row.is-sel{background:var(--hl-soft);box-shadow:inset 0 0 0 1.5px var(--hl)}
+.so-row.dim{opacity:.5}
+.so-dot{width:10px;height:10px;border-radius:50%;margin-top:6px}
+.so-line{color:var(--mute);font-size:.88rem}
+.so-why{font-size:.84rem;margin-top:3px;color:var(--fg)}
+.so-why::before{content:"↗ ";color:var(--mute)}
+.so-score{font-variant-numeric:tabular-nums;font-size:.86rem;border:1px solid var(--line);border-radius:999px;padding:1px 9px;color:var(--mute)}
+.so-row.is-sel .so-score{border-color:var(--hl);color:var(--hl)}
+#so-filter .seg{margin:0 0 6px}
