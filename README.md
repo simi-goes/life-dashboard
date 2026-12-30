@@ -30,7 +30,7 @@ An overview with four sections. Each opens a focused page, and a year selector (
 
 ## Known limitations
 
-- Reading: 17 books marked read have no dates in the StoryGraph export and are excluded. The export has no ratings, moods or page counts, so spines share one width until `data/book_pages.csv` (columns `isbn,title,pages`) is filled in; books missing from it use the median.
+- Reading: 17 books marked read have no dates in the StoryGraph export and are excluded. The export has no ratings, moods or page counts, so spines share one width until `data/book_pages.csv` (columns `isbn,title,pages`) is filled in; books missing from it use the median. Fill it with `python -m pipeline.fetch_pages data/reading.csv data/book_pages.csv` (run locally; it looks pages up by ISBN on Open Library, then Google Books, and never overwrites rows already in the file).
 - All Gym Cardio sessions of 15+ minutes are treated as indoor rides across all years. Use the overrides file for exceptions.
 - Only outdoor activities with a GPS fix appear on the map. Pool and gym sessions have no location.
 - Refreshing data is manual for now. The COROS API is not reachable from CI.

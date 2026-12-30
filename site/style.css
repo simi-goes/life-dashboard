@@ -108,4 +108,4 @@ svg .ln:hover,svg .ln.is-sel{stroke:var(--hl)!important;stroke-width:3.5;opacity
 .fmtkey i{display:inline-block;width:12px;height:12px;border:1.5px solid var(--ink-line);margin-right:6px;vertical-align:-2px;border-radius:2px}
 
 /* wide charts scroll sideways on narrow screens instead of shrinking */
-#wk svg,#mo svg,#cal svg,#yoy svg,#tcal svg,#tw svg{min-width:640px}
+#wk svg,#cal svg,#yoy svg,#tcal svg,#tw svg{min-width:640px}
