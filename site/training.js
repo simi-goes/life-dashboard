@@ -37,24 +37,23 @@ Training.page = (S, w, view) => {
   </div>
   <section class="card"><h2>Weekly training hours</h2><p class="note">Hours per week by discipline. Tap a week for the breakdown.</p>
     <div id="wk"></div><div id="wkleg"></div>${U.readout('wk', 'Select a week to see its breakdown.')}</section>
-  <section class="card"><h2>Every day, at a glance</h2><p class="note">Each square is a day, shaded by hours trained.</p><div id="cal"></div>${U.readout('day', 'Select a day to see what I did.')}</section>
+  ${Races.card(S, w)}
   <div class="grid2">
     <section class="card"><h2>Where the hours went</h2><p class="note">Share of total time by discipline.</p><div id="mix"></div></section>
     <section class="card"><h2>Which days I train</h2><p class="note">Average hours per weekday.</p><div id="dow"></div>${U.readout('dow', 'Select a weekday.')}</section>
   </div>
+  <section class="card"><h2>What time of day</h2><p class="note" id="hour-note"></p><div id="hours"></div><div id="hourleg"></div>${U.readout('hour', 'Select an hour to see what I start then.')}</section>
+  <section class="card" id="standouts"><h2>Standout sessions</h2>
+    <p class="note">Sessions that were unusually long, far or fast for their sport, judged against my own history (speed against sessions of similar distance). Each dot is a session; the dashed line marks a standout.</p>
+    <div id="so-filter"></div><div id="so-plot"></div><div id="so-list"></div>${U.readout('so', 'Select a dot or a session in the list.')}</section>
   <section class="card"><h2>Year on year</h2><p class="note">Cumulative hours through each year. The year in view is in colour.</p><div id="yoy"></div>${U.readout('yoy', 'Select a line to compare a year.')}</section>`);
 
   const present = S.groups.filter(g => t.hours[g] > 0);
-  U.weeklyChart(U.$('#wk', view), U.weekly(S, w), S.groups);
-  U.$('#wkleg', view).innerHTML = U.legend(present);
-
-  // calendar heatmap
-  const vals = new Map();
-  for (const [iso, row] of S.daily) if (U.inWin(iso, w)) vals.set(iso, row.reduce((a, b) => a + b, 0));
-  U.heatmap(U.$('#cal', view), w, vals, {
-    color: 'var(--train)', label: 'Daily training hours',
-    tip: (iso, v) => `${U.dateLabel(iso)}\n${v > 0 ? U.num(v) + ' h trained' : 'Rest day'}`,
-  });
+  const marks = Races.weekMarks(S, w);
+  U.weeklyChart(U.$('#wk', view), U.weekly(S, w), S.groups, { marks });
+  U.$('#wkleg', view).innerHTML = U.legend(present) + ([...marks.values()].length
+    ? `<div class="legend" style="margin-top:4px"><span><i class="swatch-build"></i>build-up week</span><span><i class="swatch-race"></i>race</span></div>` : '');
+  Races.mount(view, S, w);
 
   // discipline mix
   const total = Object.values(t.hours).reduce((a, b) => a + b, 0);
@@ -65,6 +64,9 @@ Training.page = (S, w, view) => {
   })).sort((a, b) => b.value - a.value));
 
   Training.weekdays(U.$('#dow', view), S, w);
+  Training.hours(U.$('#hours', view), S, w, present);
+  U.$('#hourleg', view).innerHTML = U.legend(present);
+  Training.standouts(view, S, w);
   Training.yoy(U.$('#yoy', view), S, w);
 };
 
@@ -123,4 +125,88 @@ Training.yoy = (el, S, w) => {
     g += `<text class="${on ? 'v' : ''}" x="${(X(last[0]) + 6).toFixed(1)}" y="${(ly[s.y] + 4).toFixed(1)}" font-weight="${on ? 700 : 400}">${s.y} · ${U.int(s.end)}h</text>`;
   });
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cumulative training hours by year">${g}</svg>`;
+};
+
+/* ---------- time of day ---------- */
+const pad2 = n => String(n).padStart(2, '0');
+
+Training.hours = (el, S, w, present) => {
+  const bh = w.training.by_hour, tot = Array.from({ length: 24 }, (_, h) => present.reduce((a, g) => a + bh[g][h], 0));
+  const all = tot.reduce((a, b) => a + b, 0);
+  const note = U.$('#hour-note');
+  if (!all) { el.innerHTML = U.empty('No start times in this window.'); note.textContent = ''; return; }
+  const share = (a, b) => Math.round(tot.slice(a, b).reduce((x, y) => x + y, 0) / all * 100);
+  const peak = tot.indexOf(Math.max(...tot));
+  note.textContent = `Hour each session started, in local time (gym and pool sessions assumed UK time). Busiest hour: ${pad2(peak)}:00. ${share(0, 9)}% of sessions start before 9am, ${share(9, 17)}% between 9am and 5pm and ${share(17, 24)}% from 5pm.`;
+  const W = 900, H = 230, M = { l: 30, r: 4, t: 8, b: 24 }, ph = H - M.t - M.b, bw = (W - M.l - M.r) / 24;
+  const mx = Math.max(2, Math.ceil(Math.max(...tot) / 5) * 5);
+  let g = '';
+  for (let i = 0; i <= 2; i++) { const y = H - M.b - ph * i / 2; g += `<line x1="${M.l}" x2="${W - M.r}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".12"/><text x="${M.l - 4}" y="${y + 4}" text-anchor="end">${U.int(mx * i / 2)}</text>`; }
+  for (let h = 0; h < 24; h++) {
+    let y = H - M.b; const parts = [];
+    present.forEach(grp => {
+      const v = bh[grp][h]; if (!v) return;
+      const hh = v / mx * ph; y -= hh; parts.push(`${U.GROUP_LABEL[grp]}: ${v}`);
+      g += `<rect x="${(M.l + h * bw + 2).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - 4).toFixed(1)}" height="${hh.toFixed(1)}" rx="2" fill="var(--g-${grp})" data-pick="hour|${h}" data-tip="${U.esc(`${pad2(h)}:00 to ${pad2(h)}:59\n${tot[h]} ${tot[h] === 1 ? 'session' : 'sessions'}\n` + parts.slice().reverse().join('\n'))}"/>`;
+    });
+    if (h % 3 === 0) g += `<text x="${(M.l + (h + .5) * bw).toFixed(1)}" y="${H - 6}" text-anchor="middle">${pad2(h)}</text>`;
+  }
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sessions by start hour">${g}</svg>`;
+};
+
+/* ---------- standout sessions ---------- */
+Training.fmtMin = m => { m = Math.round(m); return m >= 60 ? `${Math.floor(m / 60)}h ${pad2(m % 60)}m` : `${m} min`; };
+Training.pace = s => {
+  if (!s.km || s.min < 5) return '';
+  const kmh = s.km / (s.min / 60), sec = x => `${Math.floor(x / 60)}:${pad2(Math.round(x) % 60)}`;
+  if (s.grp === 'run') return sec(3600 / kmh) + ' /km';
+  if (s.grp === 'swim') return sec(360 / kmh) + ' /100m';
+  if (s.grp === 'bike') return kmh.toFixed(1) + ' km/h';
+  return '';
+};
+Training.sessionLine = s => [Training.fmtMin(s.min), s.km ? U.num(s.km) + ' km' : '', Training.pace(s), s.hr ? s.hr + ' bpm' : ''].filter(Boolean).join(' · ');
+Training.soFilter = 'all';
+
+Training.standouts = (view, S, w) => {
+  const inWin = S.sess.filter(s => U.inWin(s.date, w) && s.score !== null);
+  const groups = S.groups.filter(g => inWin.some(s => s.grp === g));
+  const f = groups.includes(Training.soFilter) ? Training.soFilter : 'all';
+  const shown = inWin.filter(s => f === 'all' || s.grp === f), thr = S.standout_z;
+  const flt = U.$('#so-filter', view);
+  flt.innerHTML = `<div class="seg" role="group" aria-label="Sport">${['all', ...groups].map(g => `<button type="button" data-g="${g}" class="${g === f ? 'on' : ''}">${g === 'all' ? 'All sports' : U.GROUP_LABEL[g]}</button>`).join('')}</div>`;
+  flt.onclick = e => { const b = e.target.closest('button'); if (!b) return; Training.soFilter = b.dataset.g; U.pick.clear('so'); Training.standouts(view, S, w); };
+
+  const label = s => s.sport;
+  const tip = s => {
+    const so = S.so.get(s.i);
+    return `${U.dateLabel(s.date)} · ${label(s)}\n${Training.sessionLine(s)}` + (so ? '\n' + so.why.map(x => x.text).join('\n') : '\nNothing unusual for this sport');
+  };
+  const plot = U.$('#so-plot', view);
+  if (!shown.length) { plot.innerHTML = U.empty('Nothing to score in this window.'); U.$('#so-list', view).innerHTML = ''; return; }
+  const W = 900, H = 250, M = { l: 62, r: 10, t: 10, b: 24 }, pw = W - M.l - M.r, ph = H - M.t - M.b;
+  const lo = -1.5, hi = Math.max(5, Math.ceil(Math.max(...shown.map(s => s.score)) + .5));
+  const t0 = U.parse(w.start).getTime(), t1 = U.parse(w.end).getTime();
+  const X = d => M.l + (U.parse(d).getTime() - t0) / (t1 - t0 || 1) * pw, Y = v => M.t + (hi - Math.max(lo, v)) / (hi - lo) * ph;
+  let g = `<line x1="${M.l}" x2="${W - M.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="currentColor" opacity=".2"/><text x="${M.l - 6}" y="${Y(0) + 4}" text-anchor="end">typical</text>
+    <line x1="${M.l}" x2="${W - M.r}" y1="${Y(thr)}" y2="${Y(thr)}" stroke="currentColor" stroke-dasharray="4 4" opacity=".45"/><text x="${M.l - 6}" y="${Y(thr) + 4}" text-anchor="end" class="v">standout</text>`;
+  const s0 = U.parse(w.start);
+  for (let d = new Date(Date.UTC(s0.getUTCFullYear(), s0.getUTCMonth() + (s0.getUTCDate() > 1 ? 1 : 0), 1)); d <= U.parse(w.end); d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))) {
+    const iso = U.iso(d);
+    g += `<text x="${X(iso).toFixed(1)}" y="${H - 6}">${U.monthShort(iso.slice(0, 7))}${iso.slice(5, 7) === '01' ? ' ' + iso.slice(2, 4) : ''}</text>`;
+  }
+  const dot = (s, big) => `<circle cx="${X(s.date).toFixed(1)}" cy="${Y(s.score).toFixed(1)}" r="${big ? 6 : 3.2}" fill="var(--g-${s.grp})" fill-opacity="${big ? 1 : .5}" stroke="var(--card)" stroke-width="${big ? 1.5 : .5}" data-pick="so|${s.i}" data-tip="${U.esc(tip(s))}"/>`;
+  shown.filter(s => !S.so.has(s.i)).forEach(s => { g += dot(s, false); });
+  shown.filter(s => S.so.has(s.i)).forEach(s => { g += dot(s, true); });
+  plot.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Each session scored by how unusual it was for its sport">${g}</svg>`;
+
+  const top = shown.filter(s => S.so.has(s.i)).sort((a, b) => b.score - a.score).slice(0, 8);
+  U.$('#so-list', view).innerHTML = top.length ? `<div class="so-list">${top.map(s => {
+    const so = S.so.get(s.i);
+    return `<div class="so-row" data-pick="so|${s.i}" data-tip="${U.esc(tip(s))}">
+      <i class="so-dot" style="background:var(--g-${s.grp})"></i>
+      <div><b>${U.dateLabel(s.date)} · ${U.esc(label(s))}</b><div class="so-line">${U.esc(Training.sessionLine(s))}</div>
+        ${so.why.slice(0, 2).map(x => `<div class="so-why">${U.esc(x.text)}</div>`).join('')}</div>
+      <span class="so-score" data-tip="How unusual: 0 is typical for this sport, ${thr} or more is a standout">${s.score.toFixed(1)}</span></div>`;
+  }).join('')}</div>` : `<p class="note" style="margin-top:12px">No standout sessions in this window${f === 'all' ? '' : ' for ' + U.GROUP_LABEL[f].toLowerCase()}.</p>`;
+  U.pick.apply('so');
 };

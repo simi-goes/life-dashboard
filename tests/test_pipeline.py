@@ -2,7 +2,7 @@ import csv
 from datetime import date
 
 from pipeline.build import build
-from pipeline.ingest import (PUBLIC_GRID_DEG, assign_places, haversine_km,
+from pipeline.ingest import (PUBLIC_GRID_DEG, assign_places, haversine_km, local_hour,
                              hms_to_seconds, parse_block, parse_export, write_csv,
                              FIELDS, PLACE_FIELDS)
 
@@ -71,8 +71,11 @@ def _reading(tmp_path, rows):
     (tmp_path / "reading.csv").write_text("\n".join(lines) + "\n")
 
 
-def _build(tmp_path, blocks, overrides="", reading=None):
+def _build(tmp_path, blocks, overrides="", reading=None, hours=None):
     rows = parse_export("\n\n".join(blocks))
+    for i, r in enumerate(rows):
+        if hours:
+            r["start_hour"] = hours[i % len(hours)]
     table = assign_places(rows, FAKE_COUNTRIES)
     write_csv(str(tmp_path / "a.csv"), FIELDS, rows)
     write_csv(str(tmp_path / "p.csv"), PLACE_FIELDS, table)
@@ -233,3 +236,141 @@ def test_fetch_pages_keeps_manual_rows_and_falls_back(tmp_path):
     assert fp.plausible(5) is None and fp.plausible(5000) is None and fp.plausible(300) == 300
     assert fp.same_title("Four: A Subtitle", "Four") and not fp.same_title("Four", "Five")
     
+
+
+def test_local_hour_uses_country_time_zone():
+    noon_utc = 1782907200  # 2026-07-01 12:00 UTC (British Summer Time)
+    assert local_hour(noon_utc, "GB", None) == 13
+    assert local_hour(noon_utc, "AT", None) == 14
+    assert local_hour(noon_utc, None, None) == 13          # no GPS: home time zone
+    assert local_hour(noon_utc, "CA", -123.1) == 5          # Vancouver
+    assert local_hour(None, "GB", None) is None
+
+
+def _many_runs(n, long_day):
+    out = []
+    for i in range(n):
+        d = f"2026-{1 + i // 28:02d}-{1 + i % 28:02d}"
+        mins = 30 + (i % 5)
+        out.append(block(i + 1, "Outdoor Run", d, "London Run", "51.5, -0.12", f"{mins}:00", f"{mins / 6:.2f}", 100))
+    out.append(block(n + 1, "Outdoor Run", long_day, "London Run", "51.5, -0.12", "2:30:00", "25", 100))
+    return out
+
+
+def test_a_much_longer_run_is_flagged_as_standout(tmp_path):
+    out = _build(tmp_path, _many_runs(40, "2026-12-05"))
+    cols = out["sessions_columns"]
+    rows = [dict(zip(cols, r)) for r in out["sessions"]]
+    assert len(rows) == 41
+    flagged = [out["sessions"][x["i"]] for x in out["standouts"]]
+    assert [dict(zip(cols, r))["date"] for r in flagged] == ["2026-12-05"]
+    assert any("longest run" in w["text"].lower() or "long run" in w["text"].lower()
+               for w in out["standouts"][0]["why"])
+    assert all(r["score"] is not None for r in rows)
+
+
+def test_too_little_history_means_no_score(tmp_path):
+    out = _build(tmp_path, [RUN, RUN2])
+    assert out["standouts"] == []
+    assert all(r[out["sessions_columns"].index("score")] is None for r in out["sessions"])
+
+
+def test_time_of_day_counts_cover_24_hours_and_match_session_totals(tmp_path):
+    out = _build(tmp_path, [RUN, RUN2, ALPS, GYM, OLD], hours=[6])
+    w = win(out, "last12")
+    by_hour = w["training"]["by_hour"]
+    assert all(len(v) == 24 for v in by_hour.values())
+    assert sum(sum(v) for v in by_hour.values()) == sum(w["training"]["sessions"].values())
+    assert sum(v[6] for v in by_hour.values()) == sum(w["training"]["sessions"].values())
+
+
+def test_staging_works_without_start_hour_column(tmp_path):
+    out = _build(tmp_path, [RUN])
+    assert out["sessions"]    # fixtures predate start_hour; sessions still build
+
+
+# ---- races, build-up and maintenance ----
+
+from pipeline.races import load_races
+
+
+def _races(tmp_path, body):
+    (tmp_path / "races.csv").write_text("date,name,type,buildup_weeks\n" + body)
+    return str(tmp_path / "races.csv")
+
+
+def test_load_races_defaults_and_order(tmp_path):
+    r = load_races(_races(tmp_path, "2026-08-30,B,70.3,\n2025-06-01,A,,0\n\n"))
+    assert [x["name"] for x in r] == ["A", "B"]
+    assert [x["weeks"] for x in r] == [0, 12]
+    assert [x["id"] for x in r] == [0, 1]
+    assert load_races(str(tmp_path / "missing.csv")) == [] and load_races(None) == []
+
+
+def test_load_races_rejects_bad_rows_with_line_number(tmp_path):
+    import pytest
+    for body, msg in [("30/08/2026,X,,\n", "line 2"), ("2026-08-30,,,\n", "name is empty"),
+                      ("2026-08-30,X,,-3\n", "buildup_weeks"), ("2026-08-30,X,,99\n", "buildup_weeks")]:
+        with pytest.raises(ValueError, match=msg):
+            load_races(_races(tmp_path, body))
+
+
+def _build_races(tmp_path, race_body, blocks=None):
+    races = _races(tmp_path, race_body)
+    rows = parse_export("\n\n".join(blocks or [RUN, RUN2, ALPS, GYM, OLD]))
+    write_csv(str(tmp_path / "a.csv"), FIELDS, rows)
+    write_csv(str(tmp_path / "p.csv"), PLACE_FIELDS, assign_places(rows, FAKE_COUNTRIES))
+    (tmp_path / "rules.csv").write_text("match_sport,min_duration_min,new_sport,new_group,reason\n"
+                                        "Gym Cardio,15,Indoor Ride,indoor_bike,test\n")
+    (tmp_path / "ov.csv").write_text("date,sport,duration_s,new_sport,new_group,reason\n")
+    _reading(tmp_path, [("A Book", "hardcover", "read", "2026/12/01-2026/12/04")])
+    return build(str(tmp_path / "a.csv"), str(tmp_path / "p.csv"), str(tmp_path / "rules.csv"),
+                 str(tmp_path / "ov.csv"), str(tmp_path / "reading.csv"), races_csv=races)
+
+
+def test_phases_split_build_race_and_maintenance(tmp_path):
+    # race on 2026-12-17 (the RUN day) with a 1-week build-up: 10 to 16 Dec holds RUN2 (0.5 h) and GYM (1.0 h)
+    out = _build_races(tmp_path, "2026-12-17,Test Race,10k,1\n")
+    ph = win(out, "last12")["training"]["phase"]
+    assert ph["race"]["days"] == 1 and round(ph["race"]["hours"], 1) == 0.6      # RUN itself
+    assert ph["build"]["days"] == 7 and round(ph["build"]["hours"], 1) == 1.5
+    assert ph["build"]["days"] + ph["maintenance"]["days"] + ph["race"]["days"] == 365
+    r = out["races"][0]
+    assert r["start"] == "2026-12-10" and len(r["weekly"]) == 1 and r["weekly"][0]["k"] == 0
+    assert r["hours"] == 1.5 and r["sessions"] == 2 and r["weeks_done"] == 1
+
+
+def test_overlapping_buildups_go_to_the_nearest_following_race(tmp_path):
+    out = _build_races(tmp_path, "2026-12-12,Early,,1\n2026-12-17,Late,,2\n")
+    # Early (12 Dec) builds 5 to 11 Dec. Late (17 Dec) builds 3 to 16 Dec, but 5 to 11 Dec are nearer to Early
+    # and 12 Dec is Early's race day, so Late keeps 3 to 4 Dec and 13 to 16 Dec (6 days).
+    ph = win(out, "last12")["training"]["phase"]
+    assert ph["race"]["days"] == 2
+    assert ph["build"]["days"] == 7 + 6
+
+
+def test_upcoming_race_only_counts_weeks_that_have_happened(tmp_path):
+    out = _build_races(tmp_path, "2027-01-20,Future,,6\n")
+    r = out["races"][0]
+    assert r["upcoming"] is True
+    assert [w["state"] for w in r["weekly"]][-1] == "future"
+    assert r["weeks_done"] < r["weeks"] and all(w["hours"] is None for w in r["weekly"] if w["state"] == "future")
+
+
+def test_no_races_file_means_everything_is_maintenance(tmp_path):
+    out = _build(tmp_path, [RUN, RUN2])
+    assert out["races"] == []
+    ph = win(out, "last12")["training"]["phase"]
+    assert ph["build"]["days"] == 0 and ph["race"]["days"] == 0
+    assert ph["maintenance"]["days"] == 8          # from the first recorded session (10 Dec) to the last day (17 Dec)
+
+
+def test_every_displayed_standout_has_an_explanation():
+    """Regression: a score of 1.96 displays as 2.0, so the flag must use the rounded score the page shows."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent / "data"
+    out = build(str(root / "activities.csv"), str(root / "places.csv"), str(root / "cleansing_rules.csv"),
+                str(root / "cleansing_overrides.csv"), str(root / "reading.csv"))
+    si = out["sessions_columns"].index("score")
+    shown = {i for i, r in enumerate(out["sessions"]) if r[si] is not None and r[si] >= out["standout_z"]}
+    assert shown == {x["i"] for x in out["standouts"]}

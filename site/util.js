@@ -83,6 +83,7 @@ U.pick = (() => {
       });
     },
     reset() { for (const g of Object.keys(sel)) delete sel[g]; },
+    clear(g) { delete sel[g]; apply(g); },
     apply,
     current: g => sel[g] ?? null,
   };
@@ -119,7 +120,8 @@ U.weeklyChart = (el, weeks, groups, opt = {}) => {
   weeks.forEach((w, i) => {
     let y = H - M.b;
     const x = M.l + i * bw + (opt.mini ? .5 : 1);
-    const parts = [];
+    const parts = [], mk = opt.marks && opt.marks.get(w.week);
+    if (mk && mk.build) g += `<rect x="${(x - 1).toFixed(1)}" y="${M.t}" width="${(bw).toFixed(1)}" height="${ph}" fill="var(--build)" pointer-events="none"/>`;
     groups.forEach(grp => {
       const v = w.g[grp] || 0, h = v / maxH * ph;
       if (h <= 0) return;
@@ -127,7 +129,8 @@ U.weeklyChart = (el, weeks, groups, opt = {}) => {
       g += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(1, bw - (opt.mini ? 1 : 2)).toFixed(1)}" height="${h.toFixed(1)}" fill="${opt.mini ? 'var(--train)' : `var(--g-${grp})`}"${opt.mini ? ' opacity=".8"' : ''}/>`;
       parts.push(`${U.GROUP_LABEL[grp]}: ${U.num(v)} h`);
     });
-    if (!opt.mini) g += `<rect class="ov" data-pick="wk|${w.week}" x="${x.toFixed(1)}" y="${M.t}" width="${Math.max(1, bw - 2).toFixed(1)}" height="${ph}" data-tip="${U.esc('Week of ' + U.dateLabel(w.week) + '\n' + (parts.join('\n') || 'Rest') + '\nTotal: ' + U.num(w.total) + ' h')}"/>`;
+    if (!opt.mini) g += `<rect class="ov" data-pick="wk|${w.week}" x="${x.toFixed(1)}" y="${M.t}" width="${Math.max(1, bw - 2).toFixed(1)}" height="${ph}" data-tip="${U.esc('Week of ' + U.dateLabel(w.week) + '\n' + (parts.join('\n') || 'Rest') + '\nTotal: ' + U.num(w.total) + ' h' + (mk && mk.tip ? '\n' + mk.tip : ''))}"/>`;
+    if (mk && mk.race) { const cx = x + (bw - 2) / 2; g += `<path d="M${cx.toFixed(1)} ${M.t - 1}l5.5 5.5-5.5 5.5-5.5-5.5z" fill="var(--fg)" stroke="var(--card)" stroke-width="1.2" pointer-events="none"/>`; }
     if (!opt.mini && w.week.slice(8, 10) <= '07') g += `<text x="${(M.l + (i + .5) * bw).toFixed(1)}" y="${H - 6}" text-anchor="middle">${U.monthShort(w.week.slice(0, 7))} ${w.week.slice(2, 4)}</text>`;
   });
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Weekly training hours">${g}</svg>`;
