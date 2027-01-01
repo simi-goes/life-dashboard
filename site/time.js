@@ -34,20 +34,27 @@ Time.tile = (S, w) => {
 
 Time.mountTile = (S, w, root) => {
   const el = root.querySelector('[data-mini="time"]');
-  if (el) Time.calendar(el, w, Time.data(S, w), { mini: true });
+  if (el) Time.calendar(el, w, Time.data(S, w), { mini: true, S });
 };
 
 /* ---------- calendar: training as the fill, reading as a ring (in progress) and a dot (finished) ---------- */
 Time.calendar = (el, w, D, o = {}) => {
   const mini = !!o.mini, mode = mini ? 'both' : Time.mode, first = U.monday(U.parse(w.start));
   const weeks = Math.floor((U.monday(U.parse(w.end)) - first) / (7 * DAY)) + 1;
-  const left = mini ? 2 : 30, top = mini ? 2 : 18, W = 900, gap = 2;
+  const P = o.S ? Races.phases(o.S) : new Map();
+  const inW = [...P.entries()].filter(([iso]) => U.inWin(iso, w));
+  const anyBuild = inW.some(([, p]) => p.phase === 'build'), anyRace = inW.some(([, p]) => p.phase === 'race');
+  const left = mini ? 2 : 30, top = mini ? 2 : (anyBuild ? 26 : 18), W = 900, gap = 2;
   const cell = Math.min(mini ? 30 : 17, (W - left - 4) / weeks - gap), H = top + 7 * (cell + gap) + 2;
   const nz = [...D.train.values()].filter(v => v > 0).sort((a, b) => a - b);
   const q = p => nz.length ? nz[Math.min(nz.length - 1, Math.floor(p * nz.length))] : 1;
   const cuts = [q(.25), q(.5), q(.75)], pct = [0, 28, 52, 76, 100];
   const level = v => v <= 0 ? 0 : v <= cuts[0] ? 1 : v <= cuts[1] ? 2 : v <= cuts[2] ? 3 : 4;
   let g = '';
+  if (!mini && anyBuild) {   // a thin strip above the week columns that hold build-up days
+    const wk = new Set(inW.filter(([, p]) => p.phase === 'build').map(([iso]) => U.iso(U.monday(U.parse(iso)))));
+    for (let c = 0; c < weeks; c++) if (wk.has(U.iso(U.addDays(first, c * 7)))) g += `<rect x="${(left + c * (cell + gap)).toFixed(1)}" y="${top - 7}" width="${cell.toFixed(1)}" height="3.5" rx="1.5" fill="var(--fg)" opacity=".38" pointer-events="none"/>`;
+  }
   if (!mini) ['Mon', 'Wed', 'Fri'].forEach((d, i) => { g += `<text x="0" y="${top + (i * 2) * (cell + gap) + cell - 2}" font-size="10">${d}</text>`; });
   for (let c = 0; c < weeks; c++) for (let r = 0; r < 7; r++) {
     const d = U.addDays(first, c * 7 + r), iso = U.iso(d);
@@ -59,21 +66,24 @@ Time.calendar = (el, w, D, o = {}) => {
     if (mode === 'reading' && rd > 0) fill = `color-mix(in srgb, var(--read) ${fb ? 100 : 42}%, var(--heat0))`;
     const attrs = mini ? '' : ` data-pick="day|${iso}" data-tip="${U.esc(`${U.dateLabel(iso)}\n${t > 0 ? 'Training: ' + U.num(t) + ' h' : 'No training'}` +
       `\n${rd ? 'Reading: ' + rd + (rd === 1 ? ' book' : ' books') + ' on the go' : 'No book on the go'}` +
-      (fb ? '\nFinished: ' + fb.map(b => Reading.short(b.title)).join(', ') : ''))}"`;
+      (fb ? '\nFinished: ' + fb.map(b => Reading.short(b.title)).join(', ') : '') + (P.has(iso) ? '\n' + Races.dayNote(o.S, iso) : ''))}"`;
     g += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cell.toFixed(1)}" height="${cell.toFixed(1)}" rx="${mini ? 2.5 : 3}" fill="${fill}"${attrs}/>`;
     if (mode === 'both') {
       if (rd) g += `<rect x="${(x + 1).toFixed(1)}" y="${(y + 1).toFixed(1)}" width="${(cell - 2).toFixed(1)}" height="${(cell - 2).toFixed(1)}" rx="2.5" fill="none" stroke="var(--read)" stroke-width="${mini ? 2.2 : 1.8}" pointer-events="none"/>`;
       if (fb) g += `<circle cx="${(x + cell / 2).toFixed(1)}" cy="${(y + cell / 2).toFixed(1)}" r="${(cell * .21).toFixed(1)}" fill="var(--read)" stroke="var(--card)" stroke-width="1" pointer-events="none"/>`;
     }
+    const ph = P.get(iso);
+    if (ph && ph.phase === 'race') { const cx = x + cell / 2, cy = y + cell / 2, s = cell * (mini ? .34 : .4); g += `<path d="M${cx.toFixed(1)} ${(cy - s).toFixed(1)}l${s.toFixed(1)} ${s.toFixed(1)}-${s.toFixed(1)} ${s.toFixed(1)}-${s.toFixed(1)}-${s.toFixed(1)}z" fill="var(--fg)" stroke="var(--card)" stroke-width="1.3" pointer-events="none"/>`; }
     if (!mini && r === 0 && d.getUTCDate() <= 7) g += `<text x="${x.toFixed(1)}" y="11">${U.monthShort(iso.slice(0, 7))}</text>`;
   }
   if (mini) { el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Calendar of training and reading days" style="margin-top:6px">${g}</svg>`; return; }
   const ramp = [1, 2, 3, 4].map(L => `<i style="width:12px;height:12px;border-radius:3px;margin:0 2px 0 0;background:color-mix(in srgb, var(--train) ${pct[L]}%, var(--heat0))"></i>`).join('');
+  const raceKey = (anyRace ? '<span><i class="swatch-race"></i>race</span>' : '') + (anyBuild ? '<span><i class="swatch-build"></i>build-up weeks (strip above)</span>' : '');
   const key = {
     both: `<span>Training: less ${ramp} more</span><span><i style="background:none;border:1.8px solid var(--read);border-radius:3px;width:12px;height:12px"></i>book on the go</span><span><i style="background:var(--read);border-radius:50%;width:9px;height:9px"></i>finished a book</span>`,
     training: `<span>Less ${ramp} More</span>`,
     reading: `<span><i style="background:color-mix(in srgb, var(--read) 42%, var(--heat0));width:12px;height:12px;border-radius:3px"></i>book on the go</span><span><i style="background:var(--read);width:12px;height:12px;border-radius:3px"></i>finished a book</span>`,
-  }[mode];
+  }[mode] + raceKey;
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Calendar of training and reading days">${g}</svg><div class="legend">${key}</div>`;
 };
 
@@ -279,7 +289,7 @@ Time.page = (S, w, view) => {
       ${D.hasReading ? `<section class="card"><h2>How my days split</h2><p class="note">Every day since the first book was logged.</p><div id="tsp"></div></section>` : ''}
     </div>`);
 
-  const cal = () => { Time.calendar(U.$('#tcal', view), w, D); U.pick.apply('day'); };
+  const cal = () => { Time.calendar(U.$('#tcal', view), w, D, { S }); U.pick.apply('day'); };
   cal();
   if (D.hasReading) {
     const segm = U.$('#seg', view), sync = () => segm.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === Time.mode));

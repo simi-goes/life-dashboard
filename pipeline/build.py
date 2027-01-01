@@ -14,6 +14,7 @@ from pathlib import Path
 
 import duckdb
 
+from pipeline.races import build_races, load_races, phase_window
 from pipeline.sessions import build_sessions
 
 GROUPS = ["swim", "bike", "indoor_bike", "run", "strength", "triathlon", "other"]
@@ -203,8 +204,9 @@ def load_pages(reading_csv: str, pages_csv: str | None) -> dict[str, int]:
 
 
 def build(activities_csv: str, places_csv: str, rules_csv: str, overrides_csv: str,
-          reading_csv: str, pages_csv: str | None = None) -> dict:
+          reading_csv: str, pages_csv: str | None = None, races_csv: str | None = None) -> dict:
     page_lookup = load_pages(reading_csv, pages_csv)
+    race_rows = load_races(races_csv or Path(reading_csv).with_name("races.csv"))
     con = duckdb.connect()
     con.execute(SETUP_PLACES, [places_csv])
     con.execute(SETUP_RULES, [rules_csv])
@@ -221,12 +223,17 @@ def build(activities_csv: str, places_csv: str, rules_csv: str, overrides_csv: s
         "SELECT DISTINCT year(day) FROM activities UNION SELECT DISTINCT year(finished) FROM read_events"
     ).fetchall()})
 
+    first_day = con.execute("SELECT min(day) FROM activities").fetchone()[0] or as_of
+    race_facts = build_races(con, race_rows, as_of, first_day)
+
     windows = []
     for w in make_windows(as_of, years):
+        training = training_window(con, w)
+        training["phase"] = phase_window(con, w["start"], w["end"])
         windows.append({
             "key": w["key"], "label": w["label"], "partial": w["partial"],
             "start": str(w["start"]), "end": str(w["end"]),
-            "training": training_window(con, w),
+            "training": training,
             "places": places_window(con, w),
             "reading": reading_window(con, w),
         })
@@ -246,6 +253,8 @@ def build(activities_csv: str, places_csv: str, rules_csv: str, overrides_csv: s
 
     return {
         **build_sessions(con),
+        **race_facts,
+        "phase_all": phase_window(con, first_day, as_of),
         "as_of": str(as_of),
         "years": years,
         "groups": GROUPS,

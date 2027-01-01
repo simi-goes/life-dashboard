@@ -1,13 +1,13 @@
 /* Design tokens. Neutral ink and paper, one hue per subject, one contrast colour (--hl) used only for selection. */
 :root{
   --bg:#f6f5f1;--card:#fff;--fg:#1d1f23;--mute:#6b7078;--line:#e7e5de;--ink-line:#a9a79f;--heat0:#eeede7;
-  --train:#2e8b8b;--read:#8b5fa3;--hl:#ff5a1f;--hl-soft:rgba(255,90,31,.12);
+  --train:#2e8b8b;--read:#8b5fa3;--hl:#ff5a1f;--hl-soft:rgba(255,90,31,.12);--build:rgba(29,31,35,.07);
   --g-swim:#5b8fc4;--g-bike:#d2ae62;--g-indoor_bike:#e6d3a0;--g-run:#5aa17f;--g-strength:#8d93b8;--g-triathlon:#c0728a;--g-other:#b6bbc1;
   --land:#ebeae4;--hit:color-mix(in srgb,var(--train) 26%,var(--land));
 }
 @media (prefers-color-scheme:dark){:root{
   --bg:#121316;--card:#1a1c20;--fg:#ecece8;--mute:#9aa0a8;--line:#2a2d33;--ink-line:#555a63;--heat0:#24272c;
-  --train:#4fc0b8;--read:#c496dc;--hl:#ff7a45;--hl-soft:rgba(255,122,69,.16);
+  --train:#4fc0b8;--read:#c496dc;--hl:#ff7a45;--hl-soft:rgba(255,122,69,.16);--build:rgba(236,236,232,.09);
   --g-swim:#6fa6dc;--g-bike:#e0bf78;--g-indoor_bike:#8a7648;--g-run:#6cc29b;--g-strength:#a3a9cc;--g-triathlon:#d98aa0;--g-other:#6b7078;
   --land:#23262b;}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -141,3 +141,11 @@ select:hover{border-color:var(--hl)}
 .so-score{font-variant-numeric:tabular-nums;font-size:.86rem;border:1px solid var(--line);border-radius:999px;padding:1px 9px;color:var(--mute)}
 .so-row.is-sel .so-score{border-color:var(--hl);color:var(--hl)}
 #so-filter .seg{margin:0 0 6px}
+
+/* Races and build-ups */
+.swatch-build{display:inline-block;width:14px;height:12px;border-radius:2px;background:var(--build);border:1px solid var(--line);vertical-align:-1px;margin-right:5px}
+.swatch-race{display:inline-block;width:9px;height:9px;background:var(--fg);transform:rotate(45deg);margin:0 6px 0 2px;vertical-align:0}
+.kpis.tight{margin:4px 0 16px}
+h3{font-size:.95rem;margin:18px 0 0}
+code{font-size:.85em;background:var(--heat0);padding:1px 5px;border-radius:4px}
+.so-dot.race{border-radius:1px;transform:rotate(45deg);width:9px;height:9px;margin-top:7px}

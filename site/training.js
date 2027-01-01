@@ -37,6 +37,7 @@ Training.page = (S, w, view) => {
   </div>
   <section class="card"><h2>Weekly training hours</h2><p class="note">Hours per week by discipline. Tap a week for the breakdown.</p>
     <div id="wk"></div><div id="wkleg"></div>${U.readout('wk', 'Select a week to see its breakdown.')}</section>
+  ${Races.card(S, w)}
   <div class="grid2">
     <section class="card"><h2>Where the hours went</h2><p class="note">Share of total time by discipline.</p><div id="mix"></div></section>
     <section class="card"><h2>Which days I train</h2><p class="note">Average hours per weekday.</p><div id="dow"></div>${U.readout('dow', 'Select a weekday.')}</section>
@@ -48,8 +49,11 @@ Training.page = (S, w, view) => {
   <section class="card"><h2>Year on year</h2><p class="note">Cumulative hours through each year. The year in view is in colour.</p><div id="yoy"></div>${U.readout('yoy', 'Select a line to compare a year.')}</section>`);
 
   const present = S.groups.filter(g => t.hours[g] > 0);
-  U.weeklyChart(U.$('#wk', view), U.weekly(S, w), S.groups);
-  U.$('#wkleg', view).innerHTML = U.legend(present);
+  const marks = Races.weekMarks(S, w);
+  U.weeklyChart(U.$('#wk', view), U.weekly(S, w), S.groups, { marks });
+  U.$('#wkleg', view).innerHTML = U.legend(present) + ([...marks.values()].length
+    ? `<div class="legend" style="margin-top:4px"><span><i class="swatch-build"></i>build-up week</span><span><i class="swatch-race"></i>race</span></div>` : '');
+  Races.mount(view, S, w);
 
   // discipline mix
   const total = Object.values(t.hours).reduce((a, b) => a + b, 0);
@@ -191,11 +195,11 @@ Training.standouts = (view, S, w) => {
     g += `<text x="${X(iso).toFixed(1)}" y="${H - 6}">${U.monthShort(iso.slice(0, 7))}${iso.slice(5, 7) === '01' ? ' ' + iso.slice(2, 4) : ''}</text>`;
   }
   const dot = (s, big) => `<circle cx="${X(s.date).toFixed(1)}" cy="${Y(s.score).toFixed(1)}" r="${big ? 6 : 3.2}" fill="var(--g-${s.grp})" fill-opacity="${big ? 1 : .5}" stroke="var(--card)" stroke-width="${big ? 1.5 : .5}" data-pick="so|${s.i}" data-tip="${U.esc(tip(s))}"/>`;
-  shown.filter(s => s.score < thr).forEach(s => { g += dot(s, false); });
-  shown.filter(s => s.score >= thr).forEach(s => { g += dot(s, true); });
+  shown.filter(s => !S.so.has(s.i)).forEach(s => { g += dot(s, false); });
+  shown.filter(s => S.so.has(s.i)).forEach(s => { g += dot(s, true); });
   plot.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Each session scored by how unusual it was for its sport">${g}</svg>`;
 
-  const top = shown.filter(s => s.score >= thr).sort((a, b) => b.score - a.score).slice(0, 8);
+  const top = shown.filter(s => S.so.has(s.i)).sort((a, b) => b.score - a.score).slice(0, 8);
   U.$('#so-list', view).innerHTML = top.length ? `<div class="so-list">${top.map(s => {
     const so = S.so.get(s.i);
     return `<div class="so-row" data-pick="so|${s.i}" data-tip="${U.esc(tip(s))}">

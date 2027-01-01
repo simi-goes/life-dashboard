@@ -134,7 +134,7 @@ def build_sessions(con) -> dict:
     for i, r in enumerate(rows):
         sessions.append([str(r["day"]), r["grp"], r["sport"], round(r["minutes"], 1), r1(r["km"]), r["avg_hr"], r["kcal"],
                          r["hour"], r1(r["score"]), top(r) if r["score"] is not None else None])
-        if r["score"] is not None and r["score"] >= STANDOUT_Z:
+        if r["score"] is not None and r1(r["score"]) >= STANDOUT_Z:   # compare what the page displays
             standouts.append({"i": i, "score": r1(r["score"]), "why": _why(r, first_year)})
     return {
         "sessions_columns": ["date", "grp", "sport", "min", "km", "hr", "kcal", "hour", "score", "top"],
