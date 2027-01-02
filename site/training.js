@@ -28,21 +28,20 @@ Training.page = (S, w, view) => {
 
   view.insertAdjacentHTML('beforeend', `<div class="kpis">
     ${kpi(U.int(t.hours_total), 'hours trained')}
-    ${kpi(U.int(t.sessions_total), 'sessions')}
     ${kpi(t.per_week.run, 'runs per week')}
     ${kpi(t.per_week.bike, 'rides per week', 'Outdoor and indoor rides')}
     ${kpi(t.per_week.swim, 'swims per week')}
-    ${kpi(t.active_days, 'active days')}
-    ${kpi(t.longest_streak_days, 'day longest streak', 'Consecutive days with at least one session')}
   </div>
-  <section class="card"><h2>Weekly training hours</h2><p class="note">Hours per week by discipline. Tap a week for the breakdown.</p>
-    <div id="wk"></div><div id="wkleg"></div>${U.readout('wk', 'Select a week to see its breakdown.')}</section>
-  ${Races.card(S, w)}
   <div class="grid2">
+    <section class="card"><h2>Weekly training hours</h2><p class="note">Hours per week by discipline. Tap a week for the breakdown.</p>
+      <div id="wk"></div><div id="wkleg"></div>${U.readout('wk', 'Select a week to see its breakdown.')}</section>
+    ${Races.card(S, w)}
     <section class="card"><h2>Where the hours went</h2><p class="note">Share of total time by discipline.</p><div id="mix"></div></section>
-    <section class="card"><h2>Which days I train</h2><p class="note">Average hours per weekday.</p><div id="dow"></div>${U.readout('dow', 'Select a weekday.')}</section>
   </div>
-  <section class="card"><h2>What time of day</h2><p class="note" id="hour-note"></p><div id="hours"></div><div id="hourleg"></div>${U.readout('hour', 'Select an hour to see what I start then.')}</section>
+  <div class="grid2">
+    <section class="card"><h2>Which days I train</h2><p class="note">Average hours per weekday.</p><div id="dow"></div>${U.readout('dow', 'Select a weekday.')}</section>
+    <section class="card"><h2>What time of day</h2><p class="note" id="hour-note"></p><div id="hours"></div><div id="hourleg"></div>${U.readout('hour', 'Select an hour to see what I start then.')}</section>
+  </div>
   <section class="card" id="standouts"><h2>Standout sessions</h2>
     <p class="note">Sessions that were unusually long, far or fast for their sport, judged against my own history (speed against sessions of similar distance). Each dot is a session; the dashed line marks a standout.</p>
     <div id="so-filter"></div><div id="so-plot"></div><div id="so-list"></div>${U.readout('so', 'Select a dot or a session in the list.')}</section>

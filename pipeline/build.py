@@ -132,11 +132,6 @@ def training_window(con, w: dict) -> dict:
         SELECT grp, start_hour, count(*) FROM activities
         WHERE day BETWEEN ? AND ? AND start_hour BETWEEN 0 AND 23 GROUP BY 1, 2""", [s, e]).fetchall():
         by_hour[g][h] = n
-    active_days, streak = con.execute("""
-        WITH d AS (SELECT DISTINCT day FROM activities WHERE day BETWEEN ? AND ?),
-             g AS (SELECT day, day - CAST(row_number() OVER (ORDER BY day) AS INTEGER) AS k FROM d)
-        SELECT (SELECT count(*) FROM d), coalesce(max(c), 0)
-        FROM (SELECT count(*) AS c FROM g GROUP BY k)""", [s, e]).fetchone()
     return {
         "hours_total": round(sum(exact.values())),
         "sessions_total": sum(sessions.values()),
@@ -145,8 +140,6 @@ def training_window(con, w: dict) -> dict:
         "per_week": {"run": round(sessions["run"] / weeks, 1),
                      "bike": round(rides / weeks, 1),
                      "swim": round(sessions["swim"] / weeks, 1)},
-        "active_days": active_days,
-        "longest_streak_days": streak,
         "by_hour": by_hour,
     }
 
