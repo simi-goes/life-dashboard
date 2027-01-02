@@ -28,12 +28,9 @@ Training.page = (S, w, view) => {
 
   view.insertAdjacentHTML('beforeend', `<div class="kpis">
     ${kpi(U.int(t.hours_total), 'hours trained')}
-    ${kpi(U.int(t.sessions_total), 'sessions')}
     ${kpi(t.per_week.run, 'runs per week')}
     ${kpi(t.per_week.bike, 'rides per week', 'Outdoor and indoor rides')}
     ${kpi(t.per_week.swim, 'swims per week')}
-    ${kpi(t.active_days, 'active days')}
-    ${kpi(t.longest_streak_days, 'day longest streak', 'Consecutive days with at least one session')}
   </div>
   <section class="card"><h2>Weekly training hours</h2><p class="note">Hours per week by discipline. Tap a week for the breakdown.</p>
     <div id="wk"></div><div id="wkleg"></div>${U.readout('wk', 'Select a week to see its breakdown.')}</section>
