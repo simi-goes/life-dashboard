@@ -108,7 +108,8 @@ svg .ln:hover,svg .ln.is-sel{stroke:var(--hl)!important;stroke-width:3.5;opacity
 .fmtkey i{display:inline-block;width:12px;height:12px;border:1.5px solid var(--ink-line);margin-right:6px;vertical-align:-2px;border-radius:2px}
 
 /* wide charts scroll sideways on narrow screens instead of shrinking */
-#wk svg,#cal svg,#yoy svg,#tcal svg,#tw svg{min-width:640px}
+#cal svg,#yoy svg,#tcal svg,#tw svg{min-width:640px}
+#wk svg{min-width:520px}
 
 /* Explorer */
 select{font:inherit;font-size:.92rem;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 26px 5px 10px;max-width:100%;cursor:pointer}
@@ -149,3 +150,8 @@ select:hover{border-color:var(--hl)}
 h3{font-size:.95rem;margin:18px 0 0}
 code{font-size:.85em;background:var(--heat0);padding:1px 5px;border-radius:4px}
 .so-dot.race{border-radius:1px;transform:rotate(45deg);width:9px;height:9px;margin-top:7px}
+
+/* Training: weekly chart gets two thirds, the discipline split one third */
+.grid2.wide{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+@media (max-width:760px){.grid2.wide{grid-template-columns:1fr}}
+#when .seg{margin:4px 0 12px}
