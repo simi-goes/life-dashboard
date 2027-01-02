@@ -32,15 +32,13 @@ Training.page = (S, w, view) => {
     ${kpi(t.per_week.bike, 'rides per week', 'Outdoor and indoor rides')}
     ${kpi(t.per_week.swim, 'swims per week')}
   </div>
-  <div class="grid2">
+  <div class="grid2 wide">
     <section class="card"><h2>Weekly training hours</h2><p class="note">Hours per week by discipline. Tap a week for the breakdown.</p>
       <div id="wk"></div><div id="wkleg"></div>${U.readout('wk', 'Select a week to see its breakdown.')}</section>
     <section class="card"><h2>Where the hours went</h2><p class="note">Share of total time by discipline.</p><div id="mix"></div></section>
   </div>
-  <div class="grid2">
-    <section class="card"><h2>Which days I train</h2><p class="note">Average hours per weekday.</p><div id="dow"></div>${U.readout('dow', 'Select a weekday.')}</section>
-    <section class="card"><h2>What time of day</h2><p class="note" id="hour-note"></p><div id="hours"></div><div id="hourleg"></div>${U.readout('hour', 'Select an hour to see what I start then.')}</section>
-  </div>
+  <section class="card" id="when"><h2>When I train</h2><p class="note" id="when-note"></p>
+    <div class="seg" role="group" aria-label="View"></div><div id="when-body"></div><div id="when-leg"></div>${U.readout('when', 'Select a bar or a square for the detail.')}</section>
   <section class="card" id="standouts"><h2>Standout sessions</h2>
     <p class="note">Sessions that were unusually long, far or fast for their sport, judged against my own history (speed against sessions of similar distance). Each dot is a session; the dashed line marks a standout.</p>
     <div id="so-filter"></div><div id="so-plot"></div><div id="so-list"></div>${U.readout('so', 'Select a dot or a session in the list.')}</section>`);
@@ -50,7 +48,6 @@ Training.page = (S, w, view) => {
   U.weeklyChart(U.$('#wk', view), U.weekly(S, w), S.groups, { marks });
   U.$('#wkleg', view).innerHTML = U.legend(present) + ([...marks.values()].length
     ? `<div class="legend" style="margin-top:4px"><span><i class="swatch-build"></i>build-up week</span><span><i class="swatch-race"></i>race</span></div>` : '');
-  Races.mount(view, S, w);
 
   // discipline mix
   const total = Object.values(t.hours).reduce((a, b) => a + b, 0);
@@ -60,11 +57,8 @@ Training.page = (S, w, view) => {
     tip: `${U.GROUP_LABEL[g]}: ${U.int(t.sessions[g])} sessions, ${U.num(t.hours[g])} h`,
   })).sort((a, b) => b.value - a.value));
 
-  Training.weekdays(U.$('#dow', view), S, w);
-  Training.hours(U.$('#hours', view), S, w, present);
-  U.$('#hourleg', view).innerHTML = U.legend(present);
+  Training.when(view, S, w, present);
   Training.standouts(view, S, w);
-  Training.yoy(U.$('#yoy', view), S, w);
 };
 
 Training.weekdays = (el, S, w) => {
@@ -75,7 +69,7 @@ Training.weekdays = (el, S, w) => {
     S.groups.forEach((g, i) => { if (row[i]) sums[d][g] = (sums[d][g] || 0) + row[i]; });
   }
   const weeks = ((U.parse(w.end) - U.parse(w.start)) / DAY + 1) / 7;
-  const W = 420, H = 200, M = { l: 28, r: 4, t: 8, b: 22 }, ph = H - M.t - M.b, bw = (W - M.l - M.r) / 7;
+  const W = 900, H = 230, M = { l: 30, r: 4, t: 8, b: 24 }, ph = H - M.t - M.b, bw = (W - M.l - M.r) / 7;
   const totals = sums.map(o => Object.values(o).reduce((a, b) => a + b, 0) / weeks);
   const mx = Math.max(1, Math.ceil(Math.max(...totals) * 2) / 2);
   let g = '';
@@ -86,11 +80,13 @@ Training.weekdays = (el, S, w) => {
       const v = (sums[i][grp] || 0) / weeks, h = v / mx * ph;
       if (h <= 0) return;
       y -= h; parts.push(`${U.GROUP_LABEL[grp]}: ${U.num(v)} h`);
-      g += `<rect x="${(M.l + i * bw + 5).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - 10).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="var(--g-${grp})" data-pick="dow|${d}" data-tip="${U.esc(d + ' (average per week)\n' + parts.join('\n'))}"/>`;
+      g += `<rect x="${(M.l + i * bw + 5).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - 10).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="var(--g-${grp})" data-pick="when|d${i}" data-tip="${U.esc(d + ' (average per week)\n' + parts.join('\n'))}"/>`;
     });
     g += `<text x="${(M.l + (i + .5) * bw).toFixed(1)}" y="${H - 6}" text-anchor="middle">${d}</text>`;
   });
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Average hours by weekday">${g}</svg>`;
+  const names = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'], top = totals.indexOf(Math.max(...totals));
+  return `Average hours per weekday across the weeks in this window. ${names[top]} are my biggest day, at ${U.num(totals[top])} h on average.`;
 };
 
 Training.yoy = (el, S, w) => {
@@ -130,11 +126,10 @@ const pad2 = n => String(n).padStart(2, '0');
 Training.hours = (el, S, w, present) => {
   const bh = w.training.by_hour, tot = Array.from({ length: 24 }, (_, h) => present.reduce((a, g) => a + bh[g][h], 0));
   const all = tot.reduce((a, b) => a + b, 0);
-  const note = U.$('#hour-note');
-  if (!all) { el.innerHTML = U.empty('No start times in this window.'); note.textContent = ''; return; }
+  if (!all) { el.innerHTML = U.empty('No start times in this window.'); return ''; }
   const share = (a, b) => Math.round(tot.slice(a, b).reduce((x, y) => x + y, 0) / all * 100);
   const peak = tot.indexOf(Math.max(...tot));
-  note.textContent = `Hour each session started, in local time (gym and pool sessions assumed UK time). Busiest hour: ${pad2(peak)}:00. ${share(0, 9)}% of sessions start before 9am, ${share(9, 17)}% between 9am and 5pm and ${share(17, 24)}% from 5pm.`;
+  const note = `Hour each session started, in local time (gym and pool sessions assumed UK time). Busiest hour: ${pad2(peak)}:00. ${share(0, 9)}% of sessions start before 9am, ${share(9, 17)}% between 9am and 5pm and ${share(17, 24)}% from 5pm.`;
   const W = 900, H = 230, M = { l: 30, r: 4, t: 8, b: 24 }, ph = H - M.t - M.b, bw = (W - M.l - M.r) / 24;
   const mx = Math.max(2, Math.ceil(Math.max(...tot) / 5) * 5);
   let g = '';
@@ -144,11 +139,56 @@ Training.hours = (el, S, w, present) => {
     present.forEach(grp => {
       const v = bh[grp][h]; if (!v) return;
       const hh = v / mx * ph; y -= hh; parts.push(`${U.GROUP_LABEL[grp]}: ${v}`);
-      g += `<rect x="${(M.l + h * bw + 2).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - 4).toFixed(1)}" height="${hh.toFixed(1)}" rx="2" fill="var(--g-${grp})" data-pick="hour|${h}" data-tip="${U.esc(`${pad2(h)}:00 to ${pad2(h)}:59\n${tot[h]} ${tot[h] === 1 ? 'session' : 'sessions'}\n` + parts.slice().reverse().join('\n'))}"/>`;
+      g += `<rect x="${(M.l + h * bw + 2).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - 4).toFixed(1)}" height="${hh.toFixed(1)}" rx="2" fill="var(--g-${grp})" data-pick="when|h${h}" data-tip="${U.esc(`${pad2(h)}:00 to ${pad2(h)}:59\n${tot[h]} ${tot[h] === 1 ? 'session' : 'sessions'}\n` + parts.slice().reverse().join('\n'))}"/>`;
     });
     if (h % 3 === 0) g += `<text x="${(M.l + (h + .5) * bw).toFixed(1)}" y="${H - 6}" text-anchor="middle">${pad2(h)}</text>`;
   }
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sessions by start hour">${g}</svg>`;
+  return note;
+};
+
+/* weekday by hour: one square per slot, shaded by how many sessions started then */
+Training.whenGrid = (el, S, w) => {
+  const cnt = Array.from({ length: 7 }, () => Array(24).fill(0)), by = {};
+  S.sess.forEach(x => {
+    if (x.hour == null || !U.inWin(x.date, w)) return;
+    const d = (U.parse(x.date).getUTCDay() + 6) % 7, k = d + '-' + x.hour;
+    cnt[d][x.hour]++; by[k] = by[k] || {}; by[k][x.grp] = (by[k][x.grp] || 0) + 1;
+  });
+  const mx = Math.max(...cnt.flat());
+  if (!mx) { el.innerHTML = U.empty('No start times in this window.'); return ''; }
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], full = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  const W = 900, H = 230, M = { l: 34, r: 4, t: 4, b: 24 }, cw = (W - M.l - M.r) / 24, ch = (H - M.t - M.b) / 7;
+  let g = '';
+  days.forEach((d, i) => {
+    g += `<text x="${M.l - 6}" y="${(M.t + (i + .5) * ch + 4).toFixed(1)}" text-anchor="end">${d}</text>`;
+    for (let h = 0; h < 24; h++) {
+      const v = cnt[i][h], fill = v ? `color-mix(in srgb, var(--train) ${Math.round(22 + Math.sqrt(v / mx) * 78)}%, var(--heat0))` : 'var(--heat0)';
+      const parts = S.groups.filter(grp => (by[i + '-' + h] || {})[grp]).map(grp => `${U.GROUP_LABEL[grp]}: ${by[i + '-' + h][grp]}`);
+      g += `<rect x="${(M.l + h * cw + 1).toFixed(1)}" y="${(M.t + i * ch + 1).toFixed(1)}" width="${(cw - 2).toFixed(1)}" height="${(ch - 2).toFixed(1)}" rx="3" fill="${fill}" data-pick="when|c${i}-${h}" data-tip="${U.esc(`${full[i]}s, ${pad2(h)}:00 to ${pad2(h)}:59\n` + (v ? `${v} ${v === 1 ? 'session' : 'sessions'}\n` + parts.join('\n') : 'Nothing started then'))}"/>`;
+    }
+  });
+  for (let h = 0; h < 24; h += 3) g += `<text x="${(M.l + (h + .5) * cw).toFixed(1)}" y="${H - 6}" text-anchor="middle">${pad2(h)}</text>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sessions by weekday and start hour">${g}</svg>`;
+  let bd = 0, bh = 0; cnt.forEach((r, d) => r.forEach((v, h) => { if (v > cnt[bd][bh]) { bd = d; bh = h; } }));
+  return `Each square is a weekday and start hour, shaded by the number of sessions. My most common slot is ${full[bd]}s at ${pad2(bh)}:00 (${cnt[bd][bh]} sessions).`;
+};
+
+/* one card, three views of when I train */
+Training.whenView = 'days';
+Training.when = (view, S, w, present) => {
+  const views = [['days', 'Weekdays'], ['hours', 'Time of day'], ['grid', 'Both']];
+  const seg = U.$('#when .seg', view), body = U.$('#when-body', view);
+  const draw = () => {
+    seg.innerHTML = views.map(([k, l]) => `<button type="button" data-v="${k}" class="${k === Training.whenView ? 'on' : ''}">${l}</button>`).join('');
+    const fn = { days: Training.weekdays, hours: Training.hours, grid: Training.whenGrid }[Training.whenView];
+    U.$('#when-note', view).textContent = fn(body, S, w, present) || '';
+    const ramp = [1, 2, 3, 4].map(L => `<i style="width:12px;height:12px;border-radius:3px;margin:0 2px 0 0;background:color-mix(in srgb, var(--train) ${[22, 46, 70, 100][L - 1]}%, var(--heat0))"></i>`).join('');
+    U.$('#when-leg', view).innerHTML = Training.whenView === 'grid' ? `<div class="legend"><span>fewer ${ramp} more sessions</span></div>` : U.legend(present);
+    U.pick.clear('when');
+  };
+  seg.onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.v === Training.whenView) return; Training.whenView = b.dataset.v; draw(); };
+  draw();
 };
 
 /* ---------- standout sessions ---------- */
