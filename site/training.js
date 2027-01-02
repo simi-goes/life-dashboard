@@ -35,7 +35,6 @@ Training.page = (S, w, view) => {
   <div class="grid2">
     <section class="card"><h2>Weekly training hours</h2><p class="note">Hours per week by discipline. Tap a week for the breakdown.</p>
       <div id="wk"></div><div id="wkleg"></div>${U.readout('wk', 'Select a week to see its breakdown.')}</section>
-    ${Races.card(S, w)}
     <section class="card"><h2>Where the hours went</h2><p class="note">Share of total time by discipline.</p><div id="mix"></div></section>
   </div>
   <div class="grid2">
@@ -44,8 +43,7 @@ Training.page = (S, w, view) => {
   </div>
   <section class="card" id="standouts"><h2>Standout sessions</h2>
     <p class="note">Sessions that were unusually long, far or fast for their sport, judged against my own history (speed against sessions of similar distance). Each dot is a session; the dashed line marks a standout.</p>
-    <div id="so-filter"></div><div id="so-plot"></div><div id="so-list"></div>${U.readout('so', 'Select a dot or a session in the list.')}</section>
-  <section class="card"><h2>Year on year</h2><p class="note">Cumulative hours through each year. The year in view is in colour.</p><div id="yoy"></div>${U.readout('yoy', 'Select a line to compare a year.')}</section>`);
+    <div id="so-filter"></div><div id="so-plot"></div><div id="so-list"></div>${U.readout('so', 'Select a dot or a session in the list.')}</section>`);
 
   const present = S.groups.filter(g => t.hours[g] > 0);
   const marks = Races.weekMarks(S, w);
